@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-border-hairline: var(--border-hairline);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-tint: var(--brand-tint);
+  --color-focus: var(--brand);
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #FDF6EC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #FFFDF9;
+  --bg-surface-subtle: #F7EAE0;
+  --border-hairline: rgba(180, 95, 20, 0.12);
+  --border-strong: rgba(217, 107, 22, 0.35);
+  --border-dashed: rgba(180, 95, 20, 0.25);
+  --text-primary: #141414;
+  --text-secondary: #5C534A;
+  --text-tertiary: #7A6F64;
+  --accent: #18181B;
+  --accent-text: #FFFFFF;
+  --brand: #D96B16;
+  --brand-hover: #B8560D;
+  --brand-tint: #FFF1E2;
+  --tile-shadow: 0 1px 2px rgba(140, 72, 16, 0.06), 0 4px 12px rgba(140, 72, 16, 0.06);
+  --tile-shadow-hover: 0 2px 8px rgba(180, 95, 20, 0.1), 0 10px 24px rgba(180, 95, 20, 0.12);
+  --tile-shadow-dragging: 0 16px 36px rgba(120, 60, 12, 0.2), 0 4px 12px rgba(120, 60, 12, 0.1);
+  --modal-shadow: 0 24px 60px rgba(120, 60, 12, 0.18), 0 4px 16px rgba(120, 60, 12, 0.08);
+  --canvas-wash:
+    radial-gradient(circle at 0% 0%, rgba(253, 235, 214, 0.65) 0%, transparent 45%),
+    radial-gradient(circle at 100% 0%, rgba(253, 235, 214, 0.5) 0%, transparent 40%),
+    radial-gradient(circle at 100% 100%, rgba(253, 235, 214, 0.4) 0%, transparent 45%);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #0B0908;
+  --bg-surface: #161311;
+  --bg-surface-hover: #1D1916;
+  --bg-surface-subtle: #1F1B18;
+  --border-hairline: rgba(255, 245, 235, 0.09);
+  --border-strong: rgba(230, 126, 34, 0.35);
+  --border-dashed: rgba(255, 255, 255, 0.15);
+  --text-primary: #F5F4F2;
+  --text-secondary: #A8A098;
+  --text-tertiary: #847B73;
+  --accent: #F5F4F2;
+  --accent-text: #0B0908;
+  --brand: #E67E22;
+  --brand-hover: #F08C32;
+  --brand-tint: rgba(230, 126, 34, 0.14);
+  --tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --tile-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.55), 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --tile-shadow-dragging: 0 20px 44px rgba(0, 0, 0, 0.72), 0 6px 14px rgba(0, 0, 0, 0.5);
+  --modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 245, 235, 0.09);
+  --canvas-wash: radial-gradient(ellipse 68% 48% at 62% 8%, rgba(217, 107, 22, 0.10) 0%, transparent 70%);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    background-image: var(--canvas-wash);
+    background-attachment: fixed;
+    color: var(--text-primary);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.squircle-tile {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--tile-shadow);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.group:hover .squircle-tile:not(.squircle-dragging) {
+  transform: translateY(-2px);
+  box-shadow: var(--tile-shadow-hover);
+  border-color: var(--border-strong);
+}
+
+.dark .group:hover .squircle-tile:not(.squircle-dragging) {
+  background-color: var(--bg-surface-hover);
+}
+
+.group:active .squircle-tile:not(.squircle-dragging) {
+  transform: translateY(0) scale(0.97);
+}
+
+.squircle-dragging {
+  box-shadow: var(--tile-shadow-dragging);
+  transform: scale(1.06);
+  border-color: var(--border-strong);
+}
+
+.squircle-add {
+  width: 80px;
+  height: 80px;
+  border-radius: 20px;
+  border: 1.5px dashed var(--border-dashed);
+  background-color: transparent;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.group:hover .squircle-add {
+  transform: translateY(-2px);
+  background-color: var(--brand-tint);
+  border-color: var(--brand);
+}
+
+
+/* Hide scrollbars cleanly for horizontal pill rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
