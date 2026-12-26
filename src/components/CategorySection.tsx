@@ -126,8 +126,8 @@ export function CategorySection({
       className="group/section"
     >
       {/* Section Header */}
-      <div className="flex items-center justify-between gap-4 mb-5 pb-2.5 border-b border-border-hairline">
-        <div className="flex items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 mb-4 sm:mb-5 pb-2.5 border-b border-border-hairline">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
           {!disableCategorySort && (
             <button
               type="button"
@@ -179,20 +179,20 @@ export function CategorySection({
           <button
             type="button"
             onClick={() => onBrowseCategory(category)}
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors"
+            className="inline-flex items-center gap-1 sm:gap-1.5 h-7 px-2 sm:px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors"
             title={`Browse curated apps for ${category.name}`}
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
+            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
             <span>Browse</span>
           </button>
           {bookmarks.length > 0 && (
             <button
               type="button"
               onClick={handleOpenAll}
-              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors"
+              className="inline-flex items-center gap-1 h-7 px-2 sm:px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors whitespace-nowrap"
             >
               <span>Open All</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           )}
           <button
@@ -219,7 +219,7 @@ export function CategorySection({
       {/* Responsive Squircle Tile Grid */}
       <div
         ref={setDropNodeRef}
-        className={`grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9 gap-x-4 gap-y-6 justify-items-center sm:justify-items-start rounded-2xl p-1 -m-1 transition-colors ${
+        className={`grid grid-cols-3 min-[400px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9 gap-x-2.5 min-[400px]:gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6 justify-items-center sm:justify-items-start rounded-2xl p-1 -m-1 transition-colors ${
           isOver ? 'bg-surface-subtle/60 ring-1 ring-border-strong' : ''
         }`}
       >
@@ -243,7 +243,7 @@ export function CategorySection({
             type="button"
             onClick={() => onAddLink(category.id)}
             aria-label={`Add link to ${category.name}`}
-            className="group flex flex-col items-center gap-2.5 w-[92px] outline-none"
+            className="group flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-[92px] outline-none"
           >
             <span className="squircle-add flex items-center justify-center text-text-tertiary group-hover:text-brand">
               <Plus className="w-5 h-5 stroke-[1.75]" />

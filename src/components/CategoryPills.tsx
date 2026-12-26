@@ -21,7 +21,7 @@ export function CategoryPills({
   return (
     <nav
       aria-label="Filter by category"
-      className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
+      className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0 py-1"
     >
       <button
         type="button"

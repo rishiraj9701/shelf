@@ -17,7 +17,7 @@ export function BookmarkTileVisual({
   isDragging = false,
 }: BookmarkTileVisualProps) {
   return (
-    <div className="flex flex-col items-center gap-2.5 w-[92px] select-none">
+    <div className="flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-[92px] select-none">
       <div
         className={`squircle-tile flex items-center justify-center ${
           isDragging ? 'squircle-dragging' : ''
@@ -109,7 +109,7 @@ export function BookmarkTile({
         {...attributes}
         {...listeners}
         onContextMenu={handleContextMenu}
-        className="group relative flex flex-col items-center w-[92px] outline-none"
+        className="group relative flex flex-col items-center w-full max-w-[92px] outline-none"
       >
         {/* Subtle hover actions */}
         <div
@@ -149,7 +149,7 @@ export function BookmarkTile({
           target="_blank"
           rel="noopener noreferrer"
           draggable={false}
-          className="flex flex-col items-center gap-2.5 w-full rounded-[22px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
+          className="flex flex-col items-center gap-2 sm:gap-2.5 w-full rounded-[22px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
         >
           <div className="squircle-tile flex items-center justify-center">
             <FaviconIcon name={bookmark.name} url={bookmark.url} size={42} />

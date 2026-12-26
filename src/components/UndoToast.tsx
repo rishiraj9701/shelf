@@ -14,9 +14,9 @@ export function UndoToast({ toast, onUndo, onDismiss }: UndoToastProps) {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 h-11 pl-4 pr-2 rounded-full bg-accent text-accent-text shadow-[var(--modal-shadow)]"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 sm:gap-3 min-h-11 py-1.5 pl-4 pr-2 rounded-full bg-accent text-accent-text shadow-[var(--modal-shadow)] max-w-[calc(100vw-2rem)]"
     >
-      <span className="text-[13px] font-medium whitespace-nowrap">
+      <span className="text-[13px] font-medium truncate">
         {toast.message}
       </span>
       <button

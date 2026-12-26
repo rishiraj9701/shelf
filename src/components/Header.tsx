@@ -77,18 +77,18 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full h-14 bg-[#FFF7EE] dark:bg-[#0B0908]/90 border-b border-[#E9DAC8] dark:border-white/[0.08]">
-      <div className="mx-auto max-w-[1160px] h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-6">
+    <header className="sticky top-0 z-40 w-full bg-[#FFF7EE] dark:bg-[#0B0908]/90 border-b border-[#E9DAC8] dark:border-white/[0.08]">
+      <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2.5 gap-x-2 sm:gap-x-6">
         {/* Left: Brand Mark */}
-        <div className="flex items-center gap-2 select-none shrink-0">
+        <div className="flex items-center gap-2 select-none shrink-0 order-1">
           <ShelfLogo className="h-6 w-6" />
-          <span className="text-[18px] font-semibold tracking-tight leading-none text-[#141414] dark:text-[#F5F4F2] hidden sm:inline">
+          <span className="text-[18px] font-semibold tracking-tight leading-none text-[#141414] dark:text-[#F5F4F2]">
             Shelf
           </span>
         </div>
 
-        {/* Center: Flat Command Search */}
-        <div className="flex-1 max-w-sm min-w-0">
+        {/* Center: Flat Command Search (full-width second row on mobile) */}
+        <div className="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-sm min-w-0">
           <div className="relative flex items-center">
             <Search className="w-[14px] h-[14px] text-[#8C7E70] absolute left-3 pointer-events-none" />
             <input
@@ -111,7 +111,7 @@ export function Header({
               }}
               placeholder="Search bookmarks..."
               aria-label="Search bookmarks"
-              className="w-full h-9 pl-9 pr-8 sm:pr-11 rounded-lg bg-white dark:bg-[#14110F] border border-[#E4D5C3] dark:border-white/10 text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] placeholder:font-normal placeholder:text-[#8C7E70] dark:placeholder:text-[#A8A098] focus:outline-none focus:border-[#D96B16] dark:focus:border-[#E67E22] transition-colors duration-150"
+              className="w-full h-9 pl-9 pr-8 sm:pr-11 rounded-lg bg-white dark:bg-[#14110F] border border-[#E4D5C3] dark:border-white/10 text-base sm:text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] placeholder:font-normal placeholder:text-[#8C7E70] dark:placeholder:text-[#A8A098] focus:outline-none focus:border-[#D96B16] dark:focus:border-[#E67E22] transition-colors duration-150"
             />
             {searchQuery ? (
               <button
@@ -137,7 +137,7 @@ export function Header({
         </div>
 
         {/* Right: Disciplined Action Group */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
           {/* GitHub Star Button */}
           <a
             href={GITHUB_URL}
@@ -145,10 +145,10 @@ export function Header({
             rel="noopener noreferrer"
             aria-label="Star Shelf on GitHub"
             title="Star on GitHub"
-            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4D5C3] dark:border-white/10 bg-white dark:bg-[#14110F] text-[13px] font-medium text-[#141414] dark:text-[#D6CFC7] hover:border-[#C9B6A0] dark:hover:text-[#F5F4F2] dark:hover:border-[rgba(230,126,34,0.35)] transition-colors duration-150 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4D5C3] dark:border-white/10 bg-white dark:bg-[#14110F] text-[13px] font-medium text-[#141414] dark:text-[#D6CFC7] hover:border-[#C9B6A0] dark:hover:text-[#F5F4F2] dark:hover:border-[rgba(230,126,34,0.35)] transition-colors duration-150 shrink-0"
           >
             <Github className="w-[14px] h-[14px] shrink-0" />
-            <span className="hidden sm:inline">Star</span>
+            <span className="hidden min-[380px]:inline">Star</span>
           </a>
 
           {/* Backup Dropdown (Ghost Icon Button) */}
@@ -169,7 +169,7 @@ export function Header({
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-52 rounded-lg bg-white dark:bg-[#191512] border border-[#E4D5C3] dark:border-white/10 py-1.5 shadow-[var(--modal-shadow)] z-50">
+              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg bg-white dark:bg-[#191512] border border-[#E4D5C3] dark:border-white/10 py-1.5 shadow-[var(--modal-shadow)] z-50">
                 <button
                   type="button"
                   onClick={() => {

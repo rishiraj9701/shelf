@@ -141,7 +141,7 @@ export function CuratedPackModal({
       aria-modal="true"
       aria-labelledby="curated-modal-title"
     >
-      <div className="w-full max-w-[660px] max-h-[85vh] flex flex-col rounded-2xl bg-surface border border-border-strong shadow-[var(--modal-shadow)] overflow-hidden">
+      <div className="w-[calc(100%-2rem)] max-w-[660px] max-h-[85dvh] flex flex-col rounded-2xl bg-surface border border-border-strong shadow-[var(--modal-shadow)] overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border-hairline shrink-0">
           <div>
@@ -176,7 +176,7 @@ export function CuratedPackModal({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Search ${category.name} apps...`}
               aria-label={`Search ${category.name} apps`}
-              className="w-full h-9 pl-9 pr-9 rounded-[10px] bg-surface border border-border-hairline text-[13.5px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
+              className="w-full h-9 pl-9 pr-9 rounded-[10px] bg-surface border border-border-hairline text-base sm:text-[13.5px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
             />
             {query && (
               <button
@@ -304,7 +304,7 @@ export function CuratedPackModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-border-hairline bg-surface shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border-hairline bg-surface shrink-0">
           <div className="flex items-center gap-3">
             <button
               type="button"

@@ -104,7 +104,7 @@ export function BookmarkModal({
       aria-modal="true"
       aria-labelledby="bookmark-modal-title"
     >
-      <div className="w-full max-w-[420px] rounded-2xl bg-surface border border-border-strong p-6 shadow-[var(--modal-shadow)]">
+      <div className="w-[calc(100%-2rem)] max-w-[420px] max-h-[85dvh] overflow-y-auto rounded-2xl bg-surface border border-border-strong p-5 sm:p-6 shadow-[var(--modal-shadow)]">
         <div className="flex items-center justify-between mb-5">
           <h2
             id="bookmark-modal-title"
@@ -145,7 +145,7 @@ export function BookmarkModal({
               value={url}
               onChange={(e) => handleUrlChange(e.target.value)}
               placeholder="github.com"
-              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
+              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-base sm:text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
             />
           </div>
 
@@ -165,7 +165,7 @@ export function BookmarkModal({
                 setName(e.target.value);
               }}
               placeholder="GitHub"
-              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
+              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-base sm:text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
             />
           </div>
 
@@ -180,7 +180,7 @@ export function BookmarkModal({
               id="bm-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-[14px] text-text-primary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
+              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-base sm:text-[14px] text-text-primary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
             >
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>

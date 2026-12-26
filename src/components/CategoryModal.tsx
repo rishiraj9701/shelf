@@ -56,7 +56,7 @@ export function CategoryModal({
       aria-modal="true"
       aria-labelledby="category-modal-title"
     >
-      <div className="w-full max-w-[380px] rounded-2xl bg-surface border border-border-strong p-6 shadow-[var(--modal-shadow)]">
+      <div className="w-[calc(100%-2rem)] max-w-[380px] max-h-[85dvh] overflow-y-auto rounded-2xl bg-surface border border-border-strong p-5 sm:p-6 shadow-[var(--modal-shadow)]">
         <div className="flex items-center justify-between mb-5">
           <h2
             id="category-modal-title"
@@ -92,7 +92,7 @@ export function CategoryModal({
                 setError('');
               }}
               placeholder="e.g., Reading List"
-              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
+              className="w-full h-10 px-3 rounded-[10px] bg-canvas border border-border-hairline text-base sm:text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-focus focus:ring-2 focus:ring-focus/20 transition-all"
             />
           </div>
 
