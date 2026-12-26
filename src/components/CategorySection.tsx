@@ -84,8 +84,9 @@ export function CategorySection({
       className="group/section"
     >
       {/* Section Header */}
-      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 mb-4 sm:mb-5 pb-2.5 border-b border-border-hairline">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 mb-4 sm:mb-5 pb-2.5 border-b border-border-hairline">
+        {/* Row 1 (mobile) / Left (desktop): Drag handle + Full Title + Count */}
+        <div className="flex items-center gap-1.5 min-w-0 sm:flex-1">
           {!disableCategorySort && (
             <button
               type="button"
@@ -100,67 +101,74 @@ export function CategorySection({
           )}
           <h2
             id={`heading-${category.id}`}
-            className="text-[15px] font-semibold tracking-[-0.015em] text-text-primary truncate"
+            className="text-[15px] font-semibold tracking-[-0.015em] text-text-primary leading-snug break-words sm:truncate"
           >
             {category.name}
           </h2>
-          <span className="text-[12px] font-medium text-text-tertiary tabular-nums ml-1">
+          <span className="text-[12px] font-medium text-text-tertiary tabular-nums ml-1 shrink-0">
             {bookmarks.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {!disableCategorySort && (canMoveUp || canMoveDown) && (
-            <div className="flex items-center gap-0.5 mr-0.5 opacity-70 sm:opacity-0 sm:group-hover/section:opacity-100 focus-within:opacity-100 transition-opacity">
-              <button
-                type="button"
-                disabled={!canMoveUp}
-                onClick={() => onMoveCategory(category.id, 'up')}
-                aria-label={`Move ${category.name} up`}
-                title="Move up"
-                className="flex items-center justify-center w-6 h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
-              >
-                <ChevronUp className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={!canMoveDown}
-                onClick={() => onMoveCategory(category.id, 'down')}
-                aria-label={`Move ${category.name} down`}
-                title="Move down"
-                className="flex items-center justify-center w-6 h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+        {/* Row 2 (mobile) / Right (desktop): Browse + Reorder + Edit/Delete */}
+        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-1 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => onBrowseCategory(category)}
-            className="inline-flex items-center gap-1 sm:gap-1.5 h-7 px-2 sm:px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors"
+            className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 -ml-2 sm:ml-0 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors sm:order-2"
             title={`Browse curated apps for ${category.name}`}
           >
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
             <span>Browse</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onRenameCategory(category)}
-            aria-label={`Rename ${category.name}`}
-            title="Rename category"
-            className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-subtle transition-colors opacity-70 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDeleteCategory(category.id)}
-            aria-label={`Delete ${category.name}`}
-            title="Delete category"
-            className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-red-600 dark:hover:text-red-400 hover:bg-surface-subtle transition-colors opacity-70 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+
+          <div className="flex items-center gap-1 sm:gap-1 sm:order-1">
+            {!disableCategorySort && (canMoveUp || canMoveDown) && (
+              <div className="flex items-center gap-0.5 mr-0.5 opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  disabled={!canMoveUp}
+                  onClick={() => onMoveCategory(category.id, 'up')}
+                  aria-label={`Move ${category.name} up`}
+                  title="Move up"
+                  className="flex items-center justify-center w-7 h-7 sm:w-6 sm:h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!canMoveDown}
+                  onClick={() => onMoveCategory(category.id, 'down')}
+                  aria-label={`Move ${category.name} down`}
+                  title="Move down"
+                  className="flex items-center justify-center w-7 h-7 sm:w-6 sm:h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 sm:order-3">
+            <button
+              type="button"
+              onClick={() => onRenameCategory(category)}
+              aria-label={`Rename ${category.name}`}
+              title="Rename category"
+              className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-subtle transition-colors opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDeleteCategory(category.id)}
+              aria-label={`Delete ${category.name}`}
+              title="Delete category"
+              className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-red-600 dark:hover:text-red-400 hover:bg-surface-subtle transition-colors opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
