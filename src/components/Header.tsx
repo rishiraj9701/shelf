@@ -15,9 +15,7 @@ import {
 import type { ThemeMode } from '../types/bookmark';
 import { ShelfLogo } from './ShelfLogo';
 
-const GITHUB_REPO = 'rishiraj9701/shelf';
-const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
-const STARS_CACHE_KEY = `shelf-gh-stars:${GITHUB_REPO}`;
+const GITHUB_URL = 'https://github.com/rishiraj9701/shelf';
 
 interface HeaderProps {
   searchQuery: string;
@@ -31,13 +29,6 @@ interface HeaderProps {
   onImportFile: (file: File) => void;
   onResetEmpty: () => void;
   onResetDefaults: () => void;
-}
-
-function formatStarCount(count: number): string {
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(count >= 10000 ? 0 : 1).replace(/\.0$/, '')}k`;
-  }
-  return String(count);
 }
 
 export function Header({
@@ -54,46 +45,9 @@ export function Header({
   onResetDefaults,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [starCount, setStarCount] = useState<number | null>(() => {
-    try {
-      const cached = sessionStorage.getItem(STARS_CACHE_KEY);
-      if (cached !== null) {
-        const parsed = Number(cached);
-        if (Number.isFinite(parsed) && parsed >= 0) return parsed;
-      }
-    } catch {
-      // Ignore sessionStorage access errors
-    }
-    return null;
-  });
 
   const menuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    // Skip API request until the placeholder repository slug is replaced
-    if (starCount !== null || GITHUB_REPO.includes('YOUR_REPO_NAME')) return;
-    let cancelled = false;
-
-    fetch(`https://api.github.com/repos/${GITHUB_REPO}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { stargazers_count?: unknown } | null) => {
-        if (cancelled || !data || typeof data.stargazers_count !== 'number') return;
-        setStarCount(data.stargazers_count);
-        try {
-          sessionStorage.setItem(STARS_CACHE_KEY, String(data.stargazers_count));
-        } catch {
-          // Ignore storage write errors
-        }
-      })
-      .catch(() => {
-        // Silently ignore network or rate-limit errors
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [starCount]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -195,11 +149,6 @@ export function Header({
           >
             <Github className="w-[14px] h-[14px] shrink-0" />
             <span className="hidden sm:inline">Star</span>
-            {starCount !== null && (
-              <span className="border-l border-[#E4D5C3] dark:border-white/10 pl-2 ml-0.5 text-[#6E6256] dark:text-[#A69B90] tabular-nums">
-                {formatStarCount(starCount)}
-              </span>
-            )}
           </a>
 
           {/* Backup Dropdown (Ghost Icon Button) */}
