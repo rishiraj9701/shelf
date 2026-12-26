@@ -2,7 +2,6 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -24,7 +23,6 @@ interface CategorySectionProps {
   onRenameCategory: (category: Category) => void;
   onDeleteCategory: (id: string) => void;
   onMoveCategory: (categoryId: string, direction: 'up' | 'down') => void;
-  onPopupBlocked: (urls: string[]) => void;
   canMoveUp: boolean;
   canMoveDown: boolean;
   disableCategorySort?: boolean;
@@ -41,7 +39,6 @@ export function CategorySection({
   onRenameCategory,
   onDeleteCategory,
   onMoveCategory,
-  onPopupBlocked,
   canMoveUp,
   canMoveDown,
   disableCategorySort = false,
@@ -77,45 +74,6 @@ export function CategorySection({
     transform: CSS.Translate.toString(sortTransform),
     transition: sortTransition,
     opacity: isCategoryDragging ? 0.4 : 1,
-  };
-
-  const handleOpenAll = () => {
-    const openViaAnchor = (url: string) => {
-      const link = document.createElement('a');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    };
-
-    if (bookmarks.length === 0) return;
-
-    // Open the first tab via a synchronous anchor dispatch with noopener/noreferrer
-    openViaAnchor(bookmarks[0].url);
-
-    // For remaining tabs, open synchronously and check window.open without `noopener`
-    // in the features string (since `noopener` forces browsers to return null even on success).
-    let blockedCount = 0;
-    for (let i = 1; i < bookmarks.length; i += 1) {
-      const url = bookmarks[i].url;
-      const win = window.open(url, '_blank');
-      if (win) {
-        try {
-          win.opener = null;
-        } catch {
-          // Cross-origin opener clearing fallback
-        }
-      } else {
-        blockedCount += 1;
-        openViaAnchor(url);
-      }
-    }
-
-    if (blockedCount > 0) {
-      onPopupBlocked(bookmarks.map((bm) => bm.url));
-    }
   };
 
   return (
@@ -185,16 +143,6 @@ export function CategorySection({
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
             <span>Browse</span>
           </button>
-          {bookmarks.length > 0 && (
-            <button
-              type="button"
-              onClick={handleOpenAll}
-              className="inline-flex items-center gap-1 h-7 px-2 sm:px-2.5 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors whitespace-nowrap"
-            >
-              <span>Open All</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-            </button>
-          )}
           <button
             type="button"
             onClick={() => onRenameCategory(category)}

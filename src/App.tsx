@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Check, Copy, FolderPlus, GripVertical, ShieldCheck, X } from 'lucide-react';
+import { FolderPlus, GripVertical, ShieldCheck, X } from 'lucide-react';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useTheme } from './hooks/useTheme';
 import type { Bookmark, Category } from './types/bookmark';
@@ -55,8 +55,6 @@ export default function App() {
   const [activeDragBookmark, setActiveDragBookmark] = useState<Bookmark | null>(null);
   const [activeDragCategory, setActiveDragCategory] = useState<Category | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-  const [popupBlockedUrls, setPopupBlockedUrls] = useState<string[] | null>(null);
-  const [copiedUrls, setCopiedUrls] = useState(false);
 
   // Bookmark modal state
   const [bookmarkModalOpen, setBookmarkModalOpen] = useState(false);
@@ -71,15 +69,6 @@ export default function App() {
   const [browsingCategory, setBrowsingCategory] = useState<Category | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -123,31 +112,6 @@ export default function App() {
     const timer = window.setTimeout(() => setStatusNotice(null), 4000);
     return () => window.clearTimeout(timer);
   }, [statusNotice]);
-
-  // Clear pop-up blocked toast automatically
-  useEffect(() => {
-    if (!popupBlockedUrls) return;
-    setCopiedUrls(false);
-    const timer = window.setTimeout(() => setPopupBlockedUrls(null), 9000);
-    return () => window.clearTimeout(timer);
-  }, [popupBlockedUrls]);
-
-  const handleCopyBlockedUrls = async () => {
-    if (!popupBlockedUrls || popupBlockedUrls.length === 0) return;
-    try {
-      await navigator.clipboard.writeText(popupBlockedUrls.join('\n'));
-      setCopiedUrls(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedUrls(false);
-        copyTimerRef.current = null;
-      }, 2000);
-    } catch {
-      // Ignore clipboard write errors
-    }
-  };
 
   // Keep selectedCategoryId valid if a category is deleted
   useEffect(() => {
@@ -407,7 +371,6 @@ export default function App() {
                       onRenameCategory={handleOpenRenameCategory}
                       onDeleteCategory={deleteCategory}
                       onMoveCategory={moveCategoryByOffset}
-                      onPopupBlocked={(urls) => setPopupBlockedUrls(urls)}
                       canMoveUp={index > 0}
                       canMoveDown={index < visibleCategories.length - 1}
                       disableCategorySort={disableCategorySort}
@@ -519,46 +482,6 @@ export default function App() {
         onUndo={undo}
         onDismiss={dismissUndo}
       />
-
-      {/* Pop-up Blocker Toast */}
-      {popupBlockedUrls && !undoToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-wrap sm:flex-nowrap items-center gap-3 py-2.5 pl-4 pr-2.5 rounded-2xl sm:rounded-full bg-[#141414] dark:bg-[#191512] text-white dark:text-[#F5F4F2] border border-transparent dark:border-white/10 shadow-[var(--modal-shadow)] max-w-[calc(100vw-2rem)]"
-        >
-          <span className="text-[12.5px] font-medium leading-snug">
-            Your browser blocked multiple tabs. Click the pop-up icon in your address bar and select &lsquo;Always allow&rsquo; for Shelf, then try again.
-          </span>
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            <button
-              type="button"
-              onClick={handleCopyBlockedUrls}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg sm:rounded-full bg-[#D96B16] dark:bg-[#E67E22] hover:bg-[#B8560D] dark:hover:bg-[#F08C32] text-white dark:text-[#0B0908] text-[12px] font-semibold transition-colors whitespace-nowrap"
-            >
-              {copiedUrls ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  Copy All URLs
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPopupBlockedUrls(null)}
-              aria-label="Dismiss notification"
-              className="flex items-center justify-center w-6 h-6 rounded-full opacity-70 hover:opacity-100 transition-opacity shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
