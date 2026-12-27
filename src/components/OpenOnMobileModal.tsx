@@ -1,0 +1,327 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Download,
+  RotateCw,
+  Smartphone,
+  X,
+} from 'lucide-react';
+import type { Bookmark, Category } from '../types/bookmark';
+import { encodeQrCode, type QrMatrix } from '../utils/qrCode';
+import { buildSyncUrl } from '../utils/sync';
+
+interface OpenOnMobileModalProps {
+  isOpen: boolean;
+  categories: Category[];
+  bookmarks: Bookmark[];
+  onClose: () => void;
+  onExportBackup: () => void;
+}
+
+export function OpenOnMobileModal({
+  isOpen,
+  categories,
+  bookmarks,
+  onClose,
+  onExportBackup,
+}: OpenOnMobileModalProps) {
+  const [syncUrl, setSyncUrl] = useState<string>('');
+  const [shortLabel, setShortLabel] = useState<string>('');
+  const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    const generate = async () => {
+      setIsGenerating(true);
+      setError(null);
+      setCopied(false);
+
+      try {
+        const result = await buildSyncUrl(categories, bookmarks);
+        if (cancelled) return;
+        setSyncUrl(result.url);
+        setShortLabel(result.shortLabel);
+        setUsedFallbackOrigin(result.usedFallbackOrigin);
+      } catch (err) {
+        if (cancelled) return;
+        console.error('Failed to generate mobile sync URL:', err);
+        setSyncUrl('');
+        setShortLabel('');
+        setError('Could not generate the mobile sync link. Please try again.');
+      } finally {
+        if (!cancelled) {
+          setIsGenerating(false);
+        }
+      }
+    };
+
+    generate();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, categories, bookmarks, retryToken]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  const { qrMatrix, qrError } = useMemo<{
+    qrMatrix: QrMatrix | null;
+    qrError: string | null;
+  }>(() => {
+    if (!syncUrl) return { qrMatrix: null, qrError: null };
+    try {
+      const matrix = encodeQrCode(syncUrl);
+      return { qrMatrix: matrix, qrError: null };
+    } catch (err) {
+      console.error('Failed to encode QR code:', err);
+      return {
+        qrMatrix: null,
+        qrError: 'Could not render the QR code matrix. Please retry or copy the link.',
+      };
+    }
+  }, [syncUrl]);
+
+  // Build compact single SVG path for fast, razor-sharp QR rendering
+  const qrPath = useMemo(() => {
+    if (!qrMatrix) return '';
+    const { size, modules } = qrMatrix;
+    const quiet = 4;
+    let d = '';
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (modules[y * size + x]) {
+          d += `M${x + quiet},${y + quiet}h1v1h-1z`;
+        }
+      }
+    }
+    return d;
+  }, [qrMatrix]);
+
+  if (!isOpen) return null;
+
+  const displayError = error || qrError;
+  const isReady = !isGenerating && !displayError && qrMatrix !== null && syncUrl.length > 0;
+  const isTooLarge = !isGenerating && !displayError && syncUrl.length > 0 && qrMatrix === null;
+
+  const handleRetry = () => {
+    setRetryToken((n) => n + 1);
+  };
+
+  const handleCopy = async () => {
+    if (!syncUrl) return;
+    try {
+      await navigator.clipboard.writeText(syncUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = syncUrl;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Ignore clipboard errors
+      }
+      textarea.remove();
+    }
+  };
+
+  const viewBoxSize = qrMatrix ? qrMatrix.size + 8 : 0;
+  const showCenterBadge = qrMatrix !== null && (qrMatrix.ecc === 'Q' || qrMatrix.ecc === 'M');
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="open-mobile-modal-title"
+    >
+      <div className="w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface border border-border-strong p-6 shadow-[var(--modal-shadow)]">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-black/[0.05] dark:bg-white/[0.08] border border-border-hairline text-text-primary shrink-0">
+              <Smartphone className="w-4 h-4" strokeWidth={1.85} />
+            </span>
+            <h2
+              id="open-mobile-modal-title"
+              className="text-[16px] font-semibold tracking-[-0.015em] text-text-primary"
+            >
+              Open on Mobile
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="flex items-center justify-center w-7 h-7 rounded-full text-text-tertiary hover:text-text-primary hover:bg-surface-subtle transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Subtitle */}
+        <p className="mt-2.5 text-[13px] leading-relaxed text-text-secondary">
+          Scan with your phone camera to open Shelf instantly on mobile with all{' '}
+          <span className="font-medium text-text-primary tabular-nums">
+            {bookmarks.length}
+          </span>{' '}
+          {bookmarks.length === 1 ? 'bookmark' : 'bookmarks'} included.
+        </p>
+
+        {/* Centerpiece QR Code */}
+        <div className="mt-5 flex items-center justify-center">
+          {isGenerating ? (
+            <div className="w-[228px] h-[228px] rounded-2xl bg-surface-subtle border border-border-hairline flex flex-col items-center justify-center gap-2.5 text-[12.5px] text-text-tertiary">
+              <RotateCw className="w-4 h-4 animate-spin text-text-secondary" />
+              <span>Generating QR code...</span>
+            </div>
+          ) : displayError ? (
+            <div className="w-full p-5 rounded-2xl bg-red-500/10 border border-red-500/20 text-center">
+              <AlertCircle className="w-5 h-5 text-red-500 mx-auto mb-2" />
+              <p className="text-[13px] font-medium text-red-700 dark:text-red-300">
+                {displayError}
+              </p>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="mt-3.5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-accent text-accent-text text-[12.5px] font-medium hover:opacity-85 transition-opacity"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                Retry
+              </button>
+            </div>
+          ) : isReady ? (
+            <div className="relative p-3 rounded-2xl bg-white border border-black/[0.08] shadow-md">
+              <svg
+                viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
+                width={204}
+                height={204}
+                role="img"
+                aria-label="QR code to open Shelf on mobile"
+                shapeRendering="crispEdges"
+                className="block w-[204px] h-[204px]"
+              >
+                <rect width={viewBoxSize} height={viewBoxSize} fill="#FFFFFF" />
+                <path d={qrPath} fill="#09090B" />
+              </svg>
+
+              {showCenterBadge && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-[#09090B] border-2 border-white shadow-sm">
+                    <img
+                      src="/logo.png"
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="w-[22px] h-[22px] object-contain"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : isTooLarge ? (
+            <div className="w-full p-5 rounded-2xl bg-surface-subtle border border-border-hairline text-center">
+              <p className="text-[13px] font-medium text-text-primary">
+                Library is too large for one QR code
+              </p>
+              <p className="mt-1 text-[12px] text-text-secondary">
+                Copy the transfer link below or download a JSON backup instead.
+              </p>
+              <button
+                type="button"
+                onClick={onExportBackup}
+                className="mt-3.5 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-accent text-accent-text text-[12.5px] font-medium hover:opacity-85 transition-opacity"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Backup
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Read-only URL Display + Copy Link */}
+        <div className="mt-5 flex items-center gap-2 p-1.5 pl-3 rounded-[10px] bg-canvas border border-border-hairline">
+          <input
+            type="text"
+            readOnly
+            value={
+              isGenerating
+                ? 'Preparing link...'
+                : displayError
+                  ? 'Link unavailable'
+                  : shortLabel
+            }
+            aria-label="Sync link"
+            onFocus={(e) => e.currentTarget.select()}
+            className="flex-1 min-w-0 bg-transparent text-[12.5px] font-mono text-text-secondary focus:outline-none truncate"
+          />
+          <button
+            type="button"
+            disabled={!syncUrl || isGenerating || Boolean(displayError)}
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] border border-border-hairline text-[12px] font-medium text-text-primary disabled:opacity-40 transition-colors shrink-0"
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Link</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Status Badge & Subtext (only show Ready badge when QR actually rendered) */}
+        <div className="mt-4 flex flex-col items-center gap-1.5 text-center">
+          {isReady && (
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+                Ready to scan &bull; Instant snapshot transfer
+              </span>
+            </div>
+          )}
+          <p className="text-[11.5px] text-text-tertiary">
+            Works on iOS Camera, Android Lens, or any QR scanner.
+          </p>
+          {usedFallbackOrigin && isReady && (
+            <p className="mt-0.5 text-[11px] leading-snug text-text-tertiary/85">
+              Targeting <code className="font-mono">shelf-bookmark.vercel.app</code> so your phone can scan from localhost.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

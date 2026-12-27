@@ -43,17 +43,33 @@ export function CuratedPackModal({
 
   const curatedApps = useMemo(() => {
     if (!category) return [];
-    return getCuratedPackForCategory(category);
-  }, [category]);
+    const pack = getCuratedPackForCategory(category);
+    const isQuickPicks =
+      category.id === 'cat-quick-picks' ||
+      /(quick\s*pick|favorite|favourite|pinned)/i.test(category.name);
+    if (!isQuickPicks) return pack;
+
+    // Include custom bookmarks from other categories too so Quick Picks can pick any saved link
+    const seen = new Set(pack.map((app) => getDuplicateKey(app.url)));
+    const extras: CuratedApp[] = [];
+    for (const bm of existingBookmarks) {
+      if (bm.categoryId === category.id) continue;
+      const key = getDuplicateKey(bm.url);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      extras.push({ name: bm.name, url: bm.url });
+    }
+    return [...extras, ...pack];
+  }, [category, existingBookmarks]);
+
+  const categoryBookmarks = useMemo(() => {
+    if (!category) return [];
+    return existingBookmarks.filter((bm) => bm.categoryId === category.id);
+  }, [existingBookmarks, category]);
 
   const existingKeys = useMemo(() => {
-    if (!category) return new Set<string>();
-    return new Set(
-      existingBookmarks
-        .filter((bm) => bm.categoryId === category.id)
-        .map((bm) => getDuplicateKey(bm.url))
-    );
-  }, [existingBookmarks, category]);
+    return new Set(categoryBookmarks.map((bm) => getDuplicateKey(bm.url)));
+  }, [categoryBookmarks]);
 
   const filteredApps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,19 +81,39 @@ export function CuratedPackModal({
     );
   }, [curatedApps, query]);
 
-  // Split into Available (top) and Already Added (bottom), preserving order while searching
+  // Split into Available (top) and Already Added (bottom), ensuring ALL bookmarks in this category appear under Already Added
   const { availableApps, addedApps } = useMemo(() => {
+    const q = query.trim().toLowerCase();
     const available: CuratedApp[] = [];
     const added: CuratedApp[] = [];
+    const addedKeys = new Set<string>();
+
+    for (const bm of categoryBookmarks) {
+      const key = getDuplicateKey(bm.url);
+      if (addedKeys.has(key)) continue;
+      if (
+        q &&
+        !bm.name.toLowerCase().includes(q) &&
+        !bm.url.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      addedKeys.add(key);
+      added.push({ name: bm.name, url: bm.url });
+    }
+
     for (const app of filteredApps) {
-      if (existingKeys.has(getDuplicateKey(app.url))) {
-        added.push(app);
-      } else {
+      const key = getDuplicateKey(app.url);
+      if (!existingKeys.has(key)) {
         available.push(app);
+      } else if (!addedKeys.has(key)) {
+        addedKeys.add(key);
+        added.push(app);
       }
     }
+
     return { availableApps: available, addedApps: added };
-  }, [filteredApps, existingKeys]);
+  }, [categoryBookmarks, filteredApps, existingKeys, query]);
 
   const allAvailableSelected =
     availableApps.length > 0 &&
@@ -193,7 +229,7 @@ export function CuratedPackModal({
 
         {/* Sorted Squircle Grid: Available First, Already Added at Bottom */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {filteredApps.length === 0 ? (
+          {availableApps.length === 0 && addedApps.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-[14px] font-medium text-text-primary mb-1">
                 No apps match &ldquo;{query}&rdquo;
@@ -226,7 +262,7 @@ export function CuratedPackModal({
                         <span
                           className={`absolute top-2 right-2 flex items-center justify-center w-4 h-4 rounded-full border transition-colors ${
                             isSelected
-                              ? 'bg-focus border-focus text-white'
+                              ? 'bg-accent border-accent text-accent-text'
                               : 'bg-surface border-border-strong text-transparent'
                           }`}
                           aria-hidden="true"
@@ -337,7 +373,7 @@ export function CuratedPackModal({
               type="button"
               disabled={selectedCount === 0}
               onClick={handleSubmit}
-              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:bg-blue-600 hover:text-white active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all"
+              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-85 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all"
             >
               Add Selected ({selectedCount})
             </button>

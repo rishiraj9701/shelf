@@ -206,7 +206,7 @@ export function BookmarkModal({
             </button>
             <button
               type="submit"
-              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:bg-blue-600 hover:text-white active:scale-[0.98] transition-all"
+              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-85 active:scale-[0.98] transition-all"
             >
               {editingBookmark ? 'Save Changes' : 'Add Bookmark'}
             </button>

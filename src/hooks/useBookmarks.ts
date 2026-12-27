@@ -7,6 +7,8 @@ import {
   EMPTY_BOOKMARKS,
   JOBS_CATEGORY,
   JOBS_STARTER_BOOKMARKS,
+  QUICK_PICKS_CATEGORY,
+  isLegacyQuickPickStarterId,
   STORE_VERSION,
 } from '../data/defaultBookmarks';
 import { getDuplicateKey } from '../data/curatedCatalog';
@@ -16,7 +18,7 @@ import type {
   Category,
   UndoToastState,
 } from '../types/bookmark';
-import { normalizeUrl } from '../utils/favicon';
+import { isSafeHttpUrl, normalizeUrl } from '../utils/favicon';
 
 const STORAGE_KEY = 'shelf-bookmarks-v1';
 const BANNER_DISMISSED_KEY = 'shelf-privacy-banner-dismissed';
@@ -61,7 +63,8 @@ function isValidStore(value: unknown): value is BookmarkStore {
       typeof (b as Bookmark).url !== 'string' ||
       typeof (b as Bookmark).categoryId !== 'string' ||
       !categoryIds.has((b as Bookmark).categoryId) ||
-      bookmarkIds.has((b as Bookmark).id)
+      bookmarkIds.has((b as Bookmark).id) ||
+      !isSafeHttpUrl((b as Bookmark).url)
     ) {
       return false;
     }
@@ -107,6 +110,44 @@ function migrateStore(parsed: BookmarkStore): BookmarkStore {
       }
       nextBookmarks = [...nextBookmarks, ...JOBS_STARTER_BOOKMARKS];
     }
+  }
+
+  // Safe migration v3 -> v4: introduce empty Quick Picks category at the very top if missing
+  if (version < 4) {
+    const hasQuickPicks = nextCategories.some(
+      (c) =>
+        c.id === QUICK_PICKS_CATEGORY.id ||
+        c.name.trim().toLowerCase() === 'quick picks'
+    );
+    if (!hasQuickPicks) {
+      nextCategories.unshift(QUICK_PICKS_CATEGORY);
+    }
+  }
+
+  // Safe migration v4 -> v5: clear only the temporary pre-seeded Quick Picks starter links
+  if (version < 5) {
+    nextBookmarks = nextBookmarks.filter((bm) => !isLegacyQuickPickStarterId(bm.id));
+  }
+
+  // Safe migration v5 -> v6: set default shelf order
+  if (version < 6) {
+    const preferredOrder = [
+      'cat-quick-picks',
+      'cat-ai',
+      'cat-productivity',
+      'cat-development',
+      'cat-jobs',
+      'cat-design',
+      'cat-daily',
+    ];
+    nextCategories.sort((a, b) => {
+      const ia = preferredOrder.indexOf(a.id);
+      const ib = preferredOrder.indexOf(b.id);
+      if (ia === -1 && ib === -1) return 0;
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
   }
 
   return {
@@ -286,6 +327,55 @@ export function useBookmarks() {
     [showUndoToast]
   );
 
+  const toggleQuickPick = useCallback(
+    (bookmark: Bookmark) => {
+      const prev = storeRef.current;
+      const targetKey = getDuplicateKey(bookmark.url);
+      let qpCategory = prev.categories.find(
+        (c) =>
+          c.id === QUICK_PICKS_CATEGORY.id ||
+          c.name.trim().toLowerCase() === 'quick picks'
+      );
+
+      if (qpCategory) {
+        const existingInQp = prev.bookmarks.find(
+          (bm) =>
+            bm.categoryId === qpCategory!.id &&
+            getDuplicateKey(bm.url) === targetKey
+        );
+        if (existingInQp) {
+          showUndoToast(`Removed "${bookmark.name}" from Quick Picks`, prev);
+          setStore({
+            ...prev,
+            bookmarks: prev.bookmarks.filter((bm) => bm.id !== existingInQp.id),
+          });
+          return;
+        }
+      }
+
+      const nextCategories = qpCategory
+        ? prev.categories
+        : [QUICK_PICKS_CATEGORY, ...prev.categories];
+      const qpId = qpCategory ? qpCategory.id : QUICK_PICKS_CATEGORY.id;
+
+      showUndoToast(`Added "${bookmark.name}" to Quick Picks`, prev);
+      setStore({
+        ...prev,
+        categories: nextCategories,
+        bookmarks: [
+          ...prev.bookmarks,
+          {
+            id: generateId('bm-qp'),
+            name: bookmark.name,
+            url: bookmark.url,
+            categoryId: qpId,
+          },
+        ],
+      });
+    },
+    [showUndoToast]
+  );
+
   const addCategory = useCallback((name: string): Category | null => {
     const cleanName = name.trim();
     if (!cleanName) return null;
@@ -343,22 +433,6 @@ export function useBookmarks() {
       };
     });
   }, []);
-
-  const moveCategoryByOffset = useCallback(
-    (categoryId: string, direction: 'up' | 'down') => {
-      setStore((prev) => {
-        const index = prev.categories.findIndex((c) => c.id === categoryId);
-        if (index === -1) return prev;
-        const targetIndex = direction === 'up' ? index - 1 : index + 1;
-        if (targetIndex < 0 || targetIndex >= prev.categories.length) return prev;
-        return {
-          ...prev,
-          categories: arrayMove(prev.categories, index, targetIndex),
-        };
-      });
-    },
-    []
-  );
 
   const moveBookmark = useCallback(
     (activeId: string, overId: string) => {
@@ -459,6 +533,15 @@ export function useBookmarks() {
     setStore(DEFAULT_BOOKMARKS);
   }, [showUndoToast]);
 
+  const applySyncedStore = useCallback(
+    (incoming: BookmarkStore) => {
+      const prev = storeRef.current;
+      showUndoToast(`Synced ${incoming.bookmarks.length} bookmarks from link`, prev);
+      setStore(migrateStore(incoming));
+    },
+    [showUndoToast]
+  );
+
   return {
     categories: store.categories,
     bookmarks: store.bookmarks,
@@ -471,15 +554,16 @@ export function useBookmarks() {
     addBookmarksBulk,
     updateBookmark,
     deleteBookmark,
+    toggleQuickPick,
     addCategory,
     renameCategory,
     deleteCategory,
     reorderCategories,
-    moveCategoryByOffset,
     moveBookmark,
     exportBookmarks,
     importBookmarks,
     resetToEmpty,
     resetToDefaults,
+    applySyncedStore,
   };
 }

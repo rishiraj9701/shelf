@@ -11,6 +11,21 @@ export function normalizeUrl(rawUrl: string): string {
 }
 
 /**
+ * Validates that a URL uses an explicit safe http: or https: scheme.
+ * Used when importing JSON backups or `?sync=` payloads to block javascript:/data: URLs.
+ */
+export function isSafeHttpUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Validates whether a string is a valid http/https URL after normalization.
  */
 export function isValidUrl(rawUrl: string): boolean {

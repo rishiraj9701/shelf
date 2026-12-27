@@ -1,16 +1,13 @@
 import { useDroppable } from '@dnd-kit/core';
-import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import {
-  ChevronDown,
-  ChevronUp,
-  GripVertical,
   LayoutGrid,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react';
 import type { Bookmark, Category } from '../types/bookmark';
+import { getDuplicateKey } from '../data/curatedCatalog';
 import { BookmarkTile } from './BookmarkTile';
 
 interface CategorySectionProps {
@@ -20,13 +17,12 @@ interface CategorySectionProps {
   onBrowseCategory: (category: Category) => void;
   onEditLink: (bookmark: Bookmark) => void;
   onDeleteLink: (id: string) => void;
+  onToggleQuickPick: (bookmark: Bookmark) => void;
+  quickPickUrlKeys: Set<string>;
   onRenameCategory: (category: Category) => void;
   onDeleteCategory: (id: string) => void;
-  onMoveCategory: (categoryId: string, direction: 'up' | 'down') => void;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-  disableCategorySort?: boolean;
   isSearching?: boolean;
+  compactHeader?: boolean;
 }
 
 export function CategorySection({
@@ -36,31 +32,16 @@ export function CategorySection({
   onBrowseCategory,
   onEditLink,
   onDeleteLink,
+  onToggleQuickPick,
+  quickPickUrlKeys,
   onRenameCategory,
   onDeleteCategory,
-  onMoveCategory,
-  canMoveUp,
-  canMoveDown,
-  disableCategorySort = false,
   isSearching = false,
+  compactHeader = false,
 }: CategorySectionProps) {
-  const sortId = `cat-sort:${category.id}`;
-  const {
-    attributes: sortAttributes,
-    listeners: sortListeners,
-    setNodeRef: setSortNodeRef,
-    transform: sortTransform,
-    transition: sortTransition,
-    isDragging: isCategoryDragging,
-  } = useSortable({
-    id: sortId,
-    disabled: disableCategorySort,
-    data: {
-      type: 'category-section',
-      category,
-    },
-  });
-
+  const isQuickPicksCategory =
+    category.id === 'cat-quick-picks' ||
+    category.name.trim().toLowerCase() === 'quick picks';
   const droppableId = `category-drop:${category.id}`;
   const { setNodeRef: setDropNodeRef, isOver } = useDroppable({
     id: droppableId,
@@ -70,113 +51,83 @@ export function CategorySection({
     },
   });
 
-  const sectionStyle: React.CSSProperties = {
-    transform: CSS.Translate.toString(sortTransform),
-    transition: sortTransition,
-    opacity: isCategoryDragging ? 0.4 : 1,
-  };
-
   return (
     <section
-      ref={setSortNodeRef}
-      style={sectionStyle}
       aria-labelledby={`heading-${category.id}`}
-      className="group/section"
+      className={compactHeader ? 'w-full' : 'workspace-card rounded-[18px] p-5 sm:p-7'}
     >
-      {/* Section Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 mb-4 sm:mb-5 pb-2.5 border-b border-border-hairline">
-        {/* Row 1 (mobile) / Left (desktop): Drag handle + Full Title + Count */}
-        <div className="flex items-center gap-1.5 min-w-0 sm:flex-1">
-          {!disableCategorySort && (
-            <button
-              type="button"
-              {...sortAttributes}
-              {...sortListeners}
-              aria-label={`Drag to reorder ${category.name}`}
-              title="Drag to reorder"
-              className="flex items-center justify-center w-5 h-6 -ml-1 rounded text-text-tertiary/60 hover:text-text-primary hover:bg-surface-subtle cursor-grab active:cursor-grabbing opacity-60 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100 transition-all shrink-0 touch-none"
+      {compactHeader ? (
+        <div className="flex items-center justify-between gap-4 mb-5 pb-2.5 border-b border-border-hairline">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2
+              id={`heading-${category.id}`}
+              className="text-[16px] font-semibold tracking-[-0.015em] text-text-primary leading-snug break-words"
             >
-              <GripVertical className="w-3.5 h-3.5" />
-            </button>
-          )}
-          <h2
-            id={`heading-${category.id}`}
-            className="text-[15px] font-semibold tracking-[-0.015em] text-text-primary leading-snug break-words sm:truncate"
-          >
-            {category.name}
-          </h2>
-          <span className="text-[12px] font-medium text-text-tertiary tabular-nums ml-1 shrink-0">
-            {bookmarks.length}
-          </span>
+              {category.name}
+            </h2>
+            <span className="text-[12px] font-medium text-text-tertiary tabular-nums shrink-0">
+              {bookmarks.length}
+            </span>
+          </div>
         </div>
-
-        {/* Row 2 (mobile) / Right (desktop): Browse + Reorder + Edit/Delete */}
-        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-1 w-full sm:w-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => onBrowseCategory(category)}
-            className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 -ml-2 sm:ml-0 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#94A3B8] hover:text-brand hover:bg-brand-tint transition-colors sm:order-2"
-            title={`Browse curated apps for ${category.name}`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-            <span>Browse</span>
-          </button>
-
-          <div className="flex items-center gap-1 sm:gap-1 sm:order-1">
-            {!disableCategorySort && (canMoveUp || canMoveDown) && (
-              <div className="flex items-center gap-0.5 mr-0.5 opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus-within:opacity-100 transition-opacity">
-                <button
-                  type="button"
-                  disabled={!canMoveUp}
-                  onClick={() => onMoveCategory(category.id, 'up')}
-                  aria-label={`Move ${category.name} up`}
-                  title="Move up"
-                  className="flex items-center justify-center w-7 h-7 sm:w-6 sm:h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                >
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!canMoveDown}
-                  onClick={() => onMoveCategory(category.id, 'down')}
-                  aria-label={`Move ${category.name} down`}
-                  title="Move down"
-                  className="flex items-center justify-center w-7 h-7 sm:w-6 sm:h-6 rounded-md text-text-tertiary hover:text-text-primary hover:bg-surface-subtle disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+      ) : (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-7 pb-5 border-b border-border-hairline">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <h1
+                id={`heading-${category.id}`}
+                className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-text-primary leading-tight break-words"
+              >
+                {category.name}
+              </h1>
+              <span className="text-[12px] font-medium text-text-tertiary tabular-nums px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-border-hairline">
+                {bookmarks.length} {bookmarks.length === 1 ? 'link' : 'links'}
+              </span>
+            </div>
+            <p className="mt-1 text-[13px] text-text-tertiary">
+              Opens instantly in a new tab &bull; Zero raw URLs visible
+            </p>
           </div>
 
-          <div className="flex items-center gap-1 sm:order-3">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onBrowseCategory(category)}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-black/[0.03] dark:bg-[#1A1A1E] border border-border-hairline text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors"
+              title={`Browse curated apps for ${category.name}`}
+            >
+              <LayoutGrid className="w-[15px] h-[15px] text-text-secondary shrink-0" />
+              <span>Browse</span>
+            </button>
+
             <button
               type="button"
               onClick={() => onRenameCategory(category)}
               aria-label={`Rename ${category.name}`}
               title="Rename category"
-              className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-text-primary hover:bg-surface-subtle transition-colors opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
+              className="flex items-center justify-center w-9 h-9 rounded-[10px] bg-black/[0.03] dark:bg-[#1A1A1E] border border-border-hairline text-text-secondary hover:text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="w-[15px] h-[15px]" />
             </button>
+
             <button
               type="button"
               onClick={() => onDeleteCategory(category.id)}
               aria-label={`Delete ${category.name}`}
               title="Delete category"
-              className="flex items-center justify-center w-7 h-7 rounded-lg text-text-tertiary hover:text-red-600 dark:hover:text-red-400 hover:bg-surface-subtle transition-colors opacity-80 sm:opacity-0 sm:group-hover/section:opacity-100 focus:opacity-100"
+              className="flex items-center justify-center w-9 h-9 rounded-[10px] bg-black/[0.03] dark:bg-[#1A1A1E] border border-border-hairline text-text-secondary hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/40 transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-[15px] h-[15px]" />
             </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Responsive Squircle Tile Grid */}
+      {/* Spacious Squircle App Grid */}
       <div
         ref={setDropNodeRef}
-        className={`grid grid-cols-3 min-[400px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9 gap-x-2.5 min-[400px]:gap-x-3 sm:gap-x-4 gap-y-5 sm:gap-y-6 justify-items-center sm:justify-items-start rounded-2xl p-1 -m-1 transition-colors ${
-          isOver ? 'bg-surface-subtle/60 ring-1 ring-border-strong' : ''
+        className={`grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-x-4 sm:gap-x-6 lg:gap-x-7 gap-y-6 sm:gap-y-8 justify-items-center sm:justify-items-start rounded-2xl p-2 -m-2 transition-colors ${
+          isOver ? 'bg-black/[0.03] dark:bg-white/[0.04] ring-1 ring-border-strong' : ''
         }`}
       >
         <SortableContext
@@ -189,6 +140,9 @@ export function CategorySection({
               bookmark={bookmark}
               onEdit={onEditLink}
               onDelete={onDeleteLink}
+              onToggleQuickPick={onToggleQuickPick}
+              isInQuickPicks={quickPickUrlKeys.has(getDuplicateKey(bookmark.url))}
+              isQuickPicksCategory={isQuickPicksCategory}
               disableDrag={isSearching}
             />
           ))}
@@ -199,12 +153,12 @@ export function CategorySection({
             type="button"
             onClick={() => onAddLink(category.id)}
             aria-label={`Add link to ${category.name}`}
-            className="group flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-[92px] outline-none"
+            className="group flex flex-col items-center gap-2.5 w-full max-w-[112px] outline-none"
           >
-            <span className="squircle-add flex items-center justify-center text-text-tertiary group-hover:text-brand">
-              <Plus className="w-5 h-5 stroke-[1.75]" />
+            <span className="squircle-add flex items-center justify-center text-text-tertiary group-hover:text-text-primary">
+              <Plus className="w-6 h-6 stroke-[1.75]" />
             </span>
-            <span className="text-[13px] font-medium leading-tight text-text-tertiary group-hover:text-brand transition-colors">
+            <span className="text-[13px] sm:text-[13.5px] font-medium leading-tight text-text-tertiary group-hover:text-text-primary transition-colors">
               Add Link
             </span>
           </button>

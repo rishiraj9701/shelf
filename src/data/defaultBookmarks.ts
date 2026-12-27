@@ -1,6 +1,21 @@
 import type { BookmarkStore } from '../types/bookmark';
 
-export const STORE_VERSION = 3;
+export const STORE_VERSION = 6;
+
+export const QUICK_PICKS_CATEGORY = { id: 'cat-quick-picks', name: 'Quick Picks' };
+
+const LEGACY_QUICK_PICKS_STARTER_IDS = new Set([
+  'bm-qp-gmail',
+  'bm-qp-github',
+  'bm-qp-chatgpt',
+  'bm-qp-gemini',
+  'bm-qp-figma',
+  'bm-qp-youtube',
+]);
+
+export function isLegacyQuickPickStarterId(id: string): boolean {
+  return LEGACY_QUICK_PICKS_STARTER_IDS.has(id);
+}
 
 export const AI_CATEGORY = { id: 'cat-ai', name: 'AI' };
 
@@ -27,9 +42,10 @@ export const JOBS_STARTER_BOOKMARKS = [
 export const DEFAULT_BOOKMARKS: BookmarkStore = {
   version: STORE_VERSION,
   categories: [
+    QUICK_PICKS_CATEGORY,
+    AI_CATEGORY,
     { id: 'cat-productivity', name: 'Productivity' },
     { id: 'cat-development', name: 'Development' },
-    AI_CATEGORY,
     JOBS_CATEGORY,
     { id: 'cat-design', name: 'Design & Inspiration' },
     { id: 'cat-daily', name: 'Daily & Media' },

@@ -38,6 +38,12 @@ function dedupeApps(apps: CuratedApp[]): CuratedApp[] {
 
 export const CURATED_CATALOG: Record<string, CuratedApp[]> = {
   'cat-development': dedupeApps([
+    { name: 'GitHub', url: 'https://github.com' },
+    { name: 'Vercel', url: 'https://vercel.com' },
+    { name: 'MDN Docs', url: 'https://developer.mozilla.org' },
+    { name: 'Stack Overflow', url: 'https://stackoverflow.com' },
+    { name: 'npm', url: 'https://www.npmjs.com' },
+    { name: 'CodePen', url: 'https://codepen.io' },
     { name: 'Supabase', url: 'https://supabase.com' },
     { name: 'Neon', url: 'https://neon.tech' },
     { name: 'Prisma', url: 'https://www.prisma.io' },
@@ -93,6 +99,12 @@ export const CURATED_CATALOG: Record<string, CuratedApp[]> = {
   ]),
 
   'cat-ai': dedupeApps([
+    { name: 'ChatGPT', url: 'https://chatgpt.com' },
+    { name: 'Claude', url: 'https://claude.ai' },
+    { name: 'Gemini', url: 'https://gemini.google.com' },
+    { name: 'Perplexity', url: 'https://www.perplexity.ai' },
+    { name: 'Hugging Face', url: 'https://huggingface.co' },
+    { name: 'v0', url: 'https://v0.dev' },
     { name: 'DeepSeek', url: 'https://chat.deepseek.com' },
     { name: 'Grok', url: 'https://grok.com' },
     { name: 'NotebookLM', url: 'https://notebooklm.google.com' },
@@ -134,6 +146,12 @@ export const CURATED_CATALOG: Record<string, CuratedApp[]> = {
   ]),
 
   'cat-productivity': dedupeApps([
+    { name: 'Gmail', url: 'https://mail.google.com' },
+    { name: 'Notion', url: 'https://www.notion.so' },
+    { name: 'Linear', url: 'https://linear.app' },
+    { name: 'Calendar', url: 'https://calendar.google.com' },
+    { name: 'Drive', url: 'https://drive.google.com' },
+    { name: 'Slack', url: 'https://slack.com' },
     { name: 'Todoist', url: 'https://todoist.com' },
     { name: 'Trello', url: 'https://trello.com' },
     { name: 'Asana', url: 'https://asana.com' },
@@ -317,11 +335,17 @@ export const CURATED_CATALOG: Record<string, CuratedApp[]> = {
  * and falls back to the full deduplicated catalog for custom categories.
  */
 export function getCuratedPackForCategory(category: Category): CuratedApp[] {
+  const lower = category.name.toLowerCase();
+
+  // Quick Picks can pull directly from ANY category
+  if (category.id === 'cat-quick-picks' || /(quick\s*pick|favorite|favourite|pinned)/.test(lower)) {
+    return dedupeApps(Object.values(CURATED_CATALOG).flat());
+  }
+
   if (CURATED_CATALOG[category.id]) {
     return CURATED_CATALOG[category.id];
   }
 
-  const lower = category.name.toLowerCase();
   if (/(job|career|hire|hiring|intern|remote|recruit|portal)/.test(lower)) {
     return CURATED_CATALOG['cat-jobs'];
   }

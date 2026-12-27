@@ -3,10 +3,11 @@ import {
   DatabaseBackup,
   Download,
   Github,
+  Menu,
   Moon,
-  Plus,
   RotateCcw,
   Search,
+  Smartphone,
   Sun,
   Trash2,
   Upload,
@@ -24,7 +25,8 @@ interface HeaderProps {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   theme: ThemeMode;
   onToggleTheme: () => void;
-  onAddCategory: () => void;
+  onOpenMobileSidebar: () => void;
+  onOpenMobileQr: () => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
   onResetEmpty: () => void;
@@ -38,7 +40,8 @@ export function Header({
   searchInputRef,
   theme,
   onToggleTheme,
-  onAddCategory,
+  onOpenMobileSidebar,
+  onOpenMobileQr,
   onExport,
   onImportFile,
   onResetEmpty,
@@ -77,20 +80,30 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F8FAFC] dark:bg-[#06080F]/90 border-b border-[#E2E8F0] dark:border-[#1E2644]">
-      <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2.5 gap-x-2 sm:gap-x-6">
-        {/* Left: Brand Mark */}
-        <div className="flex items-center gap-2 select-none shrink-0 order-1">
-          <ShelfLogo className="h-6 w-6" />
-          <span className="text-[18px] font-semibold tracking-tight leading-none text-[#0F172A] dark:text-[#F1F5F9]">
-            Shelf
-          </span>
+    <header className="sticky top-0 z-20 w-full bg-canvas/85 backdrop-blur-md border-b border-border-hairline md:rounded-t-[20px]">
+      <div className="w-full px-4 sm:px-6 lg:px-7 py-2.5 md:py-0 md:h-[60px] flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2.5 gap-x-2 md:gap-x-4">
+        {/* Left (mobile only): Hamburger + brand */}
+        <div className="flex items-center gap-2.5 shrink-0 order-1 md:hidden">
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            aria-label="Open shelves menu"
+            className="flex items-center justify-center w-9 h-9 -ml-1 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-subtle transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2 select-none">
+            <ShelfLogo className="h-5 w-5" />
+            <span className="text-[17px] font-semibold tracking-[-0.025em] leading-none text-text-primary">
+              Shelf
+            </span>
+          </div>
         </div>
 
-        {/* Center: Flat Command Search (full-width second row on mobile) */}
-        <div className="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-sm min-w-0">
+        {/* Search Input */}
+        <div className="order-3 md:order-2 w-full md:flex-1 md:max-w-[300px] md:ml-auto min-w-0">
           <div className="relative flex items-center">
-            <Search className="w-[14px] h-[14px] text-[#64748B] absolute left-3 pointer-events-none" />
+            <Search className="w-[14px] h-[14px] text-text-tertiary absolute left-3 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
@@ -109,9 +122,9 @@ export function Header({
                   }
                 }
               }}
-              placeholder="Search bookmarks..."
+              placeholder="Search anything..."
               aria-label="Search bookmarks"
-              className="w-full h-9 pl-9 pr-8 sm:pr-11 rounded-lg bg-white dark:bg-[#0A0D1A] border border-[#CBD5E1] dark:border-[#1E2644] text-base sm:text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] placeholder:font-normal placeholder:text-[#64748B] dark:placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors duration-150"
+              className="w-full h-9 pl-9 pr-8 sm:pr-14 rounded-[10px] bg-surface border border-border-hairline text-base sm:text-[13px] font-normal text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-border-strong transition-colors duration-150"
             />
             {searchQuery ? (
               <button
@@ -121,23 +134,40 @@ export function Header({
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="absolute right-2 flex items-center justify-center w-5 h-5 rounded text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] transition-colors duration-150"
+                className="absolute right-2 flex items-center justify-center w-5 h-5 rounded text-text-tertiary hover:text-text-primary transition-colors duration-150"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : (
               <span
                 aria-hidden="true"
-                className="hidden sm:inline font-mono text-[11px] text-[#64748B] absolute right-3 pointer-events-none select-none"
+                className="hidden sm:inline-flex items-center gap-1 absolute right-2 pointer-events-none select-none"
               >
-                ⌘K
+                <kbd className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded bg-black/[0.05] dark:bg-white/[0.07] border border-border-hairline font-sans text-[10px] font-medium text-text-tertiary leading-none">
+                  ⌘
+                </kbd>
+                <kbd className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded bg-black/[0.05] dark:bg-white/[0.07] border border-border-hairline font-sans text-[10px] font-medium text-text-tertiary leading-none">
+                  K
+                </kbd>
               </span>
             )}
           </div>
         </div>
 
-        {/* Right: Disciplined Action Group */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 sm:order-3">
+        {/* Right: Global Controls */}
+        <div className="flex items-center gap-1.5 shrink-0 order-2 md:order-3">
+          {/* Open on Mobile (QR Sync) Button */}
+          <button
+            type="button"
+            onClick={onOpenMobileQr}
+            aria-label="Open on Mobile via QR code"
+            title="Open on Mobile"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border border-border-hairline bg-surface text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150 shrink-0"
+          >
+            <Smartphone className="w-[14px] h-[14px] shrink-0" />
+            <span className="hidden sm:inline">Mobile</span>
+          </button>
+
           {/* GitHub Star Button */}
           <a
             href={GITHUB_URL}
@@ -145,13 +175,13 @@ export function Header({
             rel="noopener noreferrer"
             aria-label="Star Shelf on GitHub"
             title="Star on GitHub"
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#CBD5E1] dark:border-[#1E2644] bg-white dark:bg-[#0A0D1A] text-[13px] font-medium text-[#0F172A] dark:text-[#CBD5E1] hover:border-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:border-[#3B82F6]/60 transition-colors duration-150 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border border-border-hairline bg-surface text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150 shrink-0"
           >
             <Github className="w-[14px] h-[14px] shrink-0" />
             <span className="hidden min-[380px]:inline">Star</span>
           </a>
 
-          {/* Backup Dropdown (Ghost Icon Button) */}
+          {/* Backup Dropdown */}
           <div className="relative" ref={menuRef}>
             <button
               type="button"
@@ -159,46 +189,46 @@ export function Header({
               aria-label="Backup and Restore"
               aria-expanded={menuOpen}
               title="Backup & Restore"
-              className={`flex items-center justify-center w-9 h-9 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
+              className={`flex items-center justify-center w-9 h-9 rounded-[10px] border transition-colors duration-150 ${
                 menuOpen
-                  ? 'bg-slate-900/[0.06] dark:bg-[#161C33] text-[#0F172A] dark:text-[#F1F5F9]'
-                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-slate-900/[0.05] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#101423]'
+                  ? 'bg-surface-hover border-border-strong text-text-primary'
+                  : 'bg-surface border-border-hairline text-text-secondary hover:text-text-primary hover:bg-surface-hover hover:border-border-strong'
               }`}
             >
-              <DatabaseBackup className="w-4 h-4" />
+              <DatabaseBackup className="w-[15px] h-[15px]" />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg bg-white dark:bg-[#0A0D1A] border border-[#CBD5E1] dark:border-[#1E2644] py-1.5 shadow-[var(--modal-shadow)] z-50">
+              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-xl bg-surface border border-border-strong py-1.5 shadow-[var(--modal-shadow)] z-50">
                 <button
                   type="button"
                   onClick={() => {
                     onExport();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-text-primary hover:bg-surface-subtle transition-colors duration-150"
                 >
-                  <Download className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
+                  <Download className="w-4 h-4 text-text-secondary" />
                   Download Backup
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-text-primary hover:bg-surface-subtle transition-colors duration-150"
                 >
-                  <Upload className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
+                  <Upload className="w-4 h-4 text-text-secondary" />
                   Restore Backup
                 </button>
-                <div className="my-1.5 h-px bg-[#E2E8F0] dark:bg-[#1E2644]" />
+                <div className="my-1.5 h-px bg-border-hairline" />
                 <button
                   type="button"
                   onClick={() => {
                     onResetDefaults();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-text-primary hover:bg-surface-subtle transition-colors duration-150"
                 >
-                  <RotateCcw className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
+                  <RotateCcw className="w-4 h-4 text-text-secondary" />
                   Reset to Defaults
                 </button>
                 <button
@@ -207,7 +237,7 @@ export function Header({
                     onResetEmpty();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-surface-subtle transition-colors duration-150"
                 >
                   <Trash2 className="w-4 h-4" />
                   Clear All
@@ -224,37 +254,19 @@ export function Header({
             />
           </div>
 
-          {/* Theme Toggle (Ghost Icon Button) */}
+          {/* Theme Toggle */}
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
             title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            className="flex items-center justify-center w-9 h-9 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-slate-900/[0.05] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#101423] transition-colors duration-150"
+            className="flex items-center justify-center w-9 h-9 rounded-[10px] border border-border-hairline bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150"
           >
             {theme === 'light' ? (
-              <Moon className="w-4 h-4" />
+              <Moon className="w-[15px] h-[15px]" />
             ) : (
-              <Sun className="w-4 h-4" />
+              <Sun className="w-[15px] h-[15px]" />
             )}
-          </button>
-
-          {/* Subtle Divider */}
-          <span
-            className="h-4 w-px bg-[#CBD5E1] dark:bg-[#1E2644] mx-1"
-            aria-hidden="true"
-          />
-
-          {/* Primary CTA: + Add Category */}
-          <button
-            type="button"
-            onClick={onAddCategory}
-            aria-label="Add Category"
-            title="Add Category"
-            className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto px-0 sm:px-3 rounded-lg bg-[#0F172A] dark:bg-[#F1F5F9] text-white dark:text-[#06080F] text-[13px] font-medium hover:bg-blue-600 dark:hover:bg-blue-600 hover:text-white dark:hover:text-white transition-colors duration-150 shrink-0"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline whitespace-nowrap">Add Category</span>
           </button>
         </div>
       </div>

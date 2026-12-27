@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Trash2, Zap } from 'lucide-react';
 import type { Bookmark } from '../types/bookmark';
 import { FaviconIcon } from './FaviconIcon';
 
@@ -17,15 +17,15 @@ export function BookmarkTileVisual({
   isDragging = false,
 }: BookmarkTileVisualProps) {
   return (
-    <div className="flex flex-col items-center gap-2 sm:gap-2.5 w-full max-w-[92px] select-none">
+    <div className="flex flex-col items-center gap-2.5 w-full max-w-[112px] select-none">
       <div
         className={`squircle-tile flex items-center justify-center ${
           isDragging ? 'squircle-dragging' : ''
         }`}
       >
-        <FaviconIcon name={name} url={url} size={42} />
+        <FaviconIcon name={name} url={url} size={46} />
       </div>
-      <span className="w-full text-center text-[13px] font-medium leading-tight text-text-primary truncate px-0.5">
+      <span className="w-full text-center text-[13px] sm:text-[13.5px] font-medium leading-tight text-text-primary truncate px-0.5">
         {name || 'Untitled'}
       </span>
     </div>
@@ -36,6 +36,9 @@ interface BookmarkTileProps {
   bookmark: Bookmark;
   onEdit: (bookmark: Bookmark) => void;
   onDelete: (id: string) => void;
+  onToggleQuickPick?: (bookmark: Bookmark) => void;
+  isInQuickPicks?: boolean;
+  isQuickPicksCategory?: boolean;
   disableDrag?: boolean;
 }
 
@@ -43,6 +46,9 @@ export function BookmarkTile({
   bookmark,
   onEdit,
   onDelete,
+  onToggleQuickPick,
+  isInQuickPicks = false,
+  isQuickPicksCategory = false,
   disableDrag = false,
 }: BookmarkTileProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(
@@ -109,13 +115,42 @@ export function BookmarkTile({
         {...attributes}
         {...listeners}
         onContextMenu={handleContextMenu}
-        className="group relative flex flex-col items-center w-full max-w-[92px] outline-none"
+        className="group relative flex flex-col items-center w-full max-w-[112px] outline-none"
       >
         {/* Subtle hover actions */}
         <div
           className="absolute -top-1.5 -right-0.5 z-10 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {onToggleQuickPick && !isQuickPicksCategory && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggleQuickPick(bookmark);
+              }}
+              aria-label={
+                isInQuickPicks
+                  ? `Remove ${bookmark.name} from Quick Picks`
+                  : `Add ${bookmark.name} to Quick Picks`
+              }
+              title={
+                isInQuickPicks
+                  ? 'Remove from Quick Picks'
+                  : 'Add to Quick Picks'
+              }
+              className={`flex items-center justify-center w-6 h-6 rounded-full border shadow-sm transition-colors ${
+                isInQuickPicks
+                  ? 'bg-accent border-accent text-accent-text hover:opacity-85'
+                  : 'bg-surface border-border-strong text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <Zap
+                className={`w-3 h-3 ${isInQuickPicks ? 'fill-current' : ''}`}
+              />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -149,12 +184,12 @@ export function BookmarkTile({
           target="_blank"
           rel="noopener noreferrer"
           draggable={false}
-          className="flex flex-col items-center gap-2 sm:gap-2.5 w-full rounded-[22px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
+          className="flex flex-col items-center gap-2.5 w-full rounded-[24px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
         >
           <div className="squircle-tile flex items-center justify-center">
-            <FaviconIcon name={bookmark.name} url={bookmark.url} size={42} />
+            <FaviconIcon name={bookmark.name} url={bookmark.url} size={46} />
           </div>
-          <span className="w-full text-center text-[13px] font-medium leading-tight text-text-primary truncate px-0.5">
+          <span className="w-full text-center text-[13px] sm:text-[13.5px] font-medium leading-tight text-text-primary truncate px-0.5">
             {bookmark.name}
           </span>
         </a>
@@ -181,6 +216,25 @@ export function BookmarkTile({
             <ExternalLink className="w-3.5 h-3.5 text-text-secondary" />
             Open in new tab
           </a>
+          {onToggleQuickPick && !isQuickPicksCategory && (
+            <button
+              type="button"
+              onClick={() => {
+                setContextMenu(null);
+                onToggleQuickPick(bookmark);
+              }}
+              className="flex w-full items-center gap-2.5 px-3 py-1.5 text-[13px] text-text-primary hover:bg-surface-subtle transition-colors"
+            >
+              <Zap
+                className={`w-3.5 h-3.5 ${
+                  isInQuickPicks
+                    ? 'text-text-primary fill-current'
+                    : 'text-text-secondary'
+                }`}
+              />
+              {isInQuickPicks ? 'Remove from Quick Picks' : 'Add to Quick Picks'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

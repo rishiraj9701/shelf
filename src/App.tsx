@@ -10,19 +10,21 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { FolderPlus, GripVertical, ShieldCheck, X } from 'lucide-react';
 import { useBookmarks } from './hooks/useBookmarks';
 import { useTheme } from './hooks/useTheme';
+import { getDuplicateKey } from './data/curatedCatalog';
 import type { Bookmark, Category } from './types/bookmark';
 import { Header } from './components/Header';
-import { CategoryPills } from './components/CategoryPills';
+import { Sidebar } from './components/Sidebar';
 import { CategorySection } from './components/CategorySection';
 import { BookmarkTileVisual } from './components/BookmarkTile';
 import { BookmarkModal } from './components/BookmarkModal';
 import { CategoryModal } from './components/CategoryModal';
 import { CuratedPackModal } from './components/CuratedPackModal';
+import { OpenOnMobileModal } from './components/OpenOnMobileModal';
 import { UndoToast } from './components/UndoToast';
+import { decodeSyncToken } from './utils/sync';
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -38,22 +40,31 @@ export default function App() {
     addBookmarksBulk,
     updateBookmark,
     deleteBookmark,
+    toggleQuickPick,
     addCategory,
     renameCategory,
     deleteCategory,
     reorderCategories,
-    moveCategoryByOffset,
     moveBookmark,
     exportBookmarks,
     importBookmarks,
     resetToEmpty,
     resetToDefaults,
+    applySyncedStore,
   } = useBookmarks();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | 'all'>('all');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
+    const aiCategory = categories.find(
+      (c) => c.id === 'cat-ai' || c.name.trim().toLowerCase() === 'ai'
+    );
+    return aiCategory?.id ?? categories[0]?.id ?? '';
+  });
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
   const [activeDragBookmark, setActiveDragBookmark] = useState<Bookmark | null>(null);
   const [activeDragCategory, setActiveDragCategory] = useState<Category | null>(null);
+  const [dropTargetCategoryId, setDropTargetCategoryId] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   // Bookmark modal state
@@ -68,7 +79,42 @@ export default function App() {
   // Curated pack modal state
   const [browsingCategory, setBrowsingCategory] = useState<Category | null>(null);
 
+  // Open on Mobile QR modal state
+  const [mobileQrOpen, setMobileQrOpen] = useState(false);
+
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Import bookmarks automatically when opened via `?sync=...` QR link
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const syncToken = params.get('sync');
+    if (!syncToken) return;
+
+    let cancelled = false;
+    setStatusNotice('Importing Shelf bookmarks from link...');
+    decodeSyncToken(syncToken)
+      .then((imported) => {
+        if (cancelled) return;
+        // Clean URL regardless so refreshes don't re-import
+        window.history.replaceState({}, document.title, window.location.pathname);
+        if (imported) {
+          applySyncedStore(imported);
+          setStatusNotice(null);
+        } else {
+          setStatusNotice('Could not read the sync link. It may be invalid or corrupted.');
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Failed to import sync link:', err);
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setStatusNotice('Could not read the sync link. It may be invalid or corrupted.');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applySyncedStore]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -96,7 +142,7 @@ export default function App() {
         return;
       }
 
-      if (e.key === '/' && !isInputFocused && !bookmarkModalOpen && !categoryModalOpen && !browsingCategory) {
+      if (e.key === '/' && !isInputFocused && !bookmarkModalOpen && !categoryModalOpen && !browsingCategory && !mobileQrOpen) {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -104,7 +150,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [bookmarkModalOpen, categoryModalOpen, browsingCategory]);
+  }, [bookmarkModalOpen, categoryModalOpen, browsingCategory, mobileQrOpen]);
 
   // Clear status notice automatically
   useEffect(() => {
@@ -113,43 +159,57 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [statusNotice]);
 
-  // Keep selectedCategoryId valid if a category is deleted
+  // Keep selectedCategoryId pointing to a valid shelf when categories change
   useEffect(() => {
-    if (
-      selectedCategoryId !== 'all' &&
-      !categories.some((c) => c.id === selectedCategoryId)
-    ) {
-      setSelectedCategoryId('all');
+    if (categories.length === 0) {
+      if (selectedCategoryId !== '') setSelectedCategoryId('');
+      return;
+    }
+    if (!categories.some((c) => c.id === selectedCategoryId)) {
+      setSelectedCategoryId(categories[0].id);
     }
   }, [categories, selectedCategoryId]);
+
+  const quickPickUrlKeys = useMemo(() => {
+    const qpCat = categories.find(
+      (c) =>
+        c.id === 'cat-quick-picks' ||
+        c.name.trim().toLowerCase() === 'quick picks'
+    );
+    if (!qpCat) return new Set<string>();
+    return new Set(
+      bookmarks
+        .filter((bm) => bm.categoryId === qpCat.id)
+        .map((bm) => getDuplicateKey(bm.url))
+    );
+  }, [categories, bookmarks]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const isSearching = normalizedQuery.length > 0;
 
+  const activeCategory = useMemo(
+    () => categories.find((c) => c.id === selectedCategoryId) ?? categories[0] ?? null,
+    [categories, selectedCategoryId]
+  );
+
   const filteredBookmarks = useMemo(() => {
-    return bookmarks.filter((bm) => {
-      if (selectedCategoryId !== 'all' && bm.categoryId !== selectedCategoryId) {
-        return false;
-      }
-      if (!normalizedQuery) return true;
-      return (
-        bm.name.toLowerCase().includes(normalizedQuery) ||
-        bm.url.toLowerCase().includes(normalizedQuery)
+    if (isSearching) {
+      return bookmarks.filter(
+        (bm) =>
+          bm.name.toLowerCase().includes(normalizedQuery) ||
+          bm.url.toLowerCase().includes(normalizedQuery)
       );
-    });
-  }, [bookmarks, selectedCategoryId, normalizedQuery]);
+    }
+    if (!activeCategory) return [];
+    return bookmarks.filter((bm) => bm.categoryId === activeCategory.id);
+  }, [bookmarks, isSearching, normalizedQuery, activeCategory]);
 
-  const visibleCategories = useMemo(() => {
-    const base =
-      selectedCategoryId === 'all'
-        ? categories
-        : categories.filter((c) => c.id === selectedCategoryId);
-
-    if (!isSearching) return base;
-    return base.filter((c) =>
+  const searchResultCategories = useMemo(() => {
+    if (!isSearching) return [];
+    return categories.filter((c) =>
       filteredBookmarks.some((bm) => bm.categoryId === c.id)
     );
-  }, [categories, selectedCategoryId, isSearching, filteredBookmarks]);
+  }, [categories, isSearching, filteredBookmarks]);
 
   const handleSearchEnter = () => {
     if (filteredBookmarks.length > 0) {
@@ -159,28 +219,50 @@ export default function App() {
 
   const handleDragStart = (event: DragStartEvent) => {
     const activeId = String(event.active.id);
-    if (activeId.startsWith('cat-sort:')) {
-      const catId = activeId.replace('cat-sort:', '');
+    if (activeId.startsWith('sidebar-cat:')) {
+      const catId = activeId.replace('sidebar-cat:', '');
       const foundCat = categories.find((c) => c.id === catId) ?? null;
       setActiveDragCategory(foundCat);
       setActiveDragBookmark(null);
+      setDropTargetCategoryId(null);
       return;
     }
     const found = bookmarks.find((bm) => bm.id === activeId) ?? null;
     setActiveDragBookmark(found);
     setActiveDragCategory(null);
+    setDropTargetCategoryId(null);
   };
 
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
-    if (!over) return;
+    if (!over) {
+      setDropTargetCategoryId(null);
+      return;
+    }
     const activeId = String(active.id);
     const overId = String(over.id);
-    if (activeId === overId) return;
+    if (activeId === overId) {
+      setDropTargetCategoryId(null);
+      return;
+    }
 
-    // Only move bookmarks during dragOver; categories reorder on dragEnd
-    if (activeId.startsWith('cat-sort:')) return;
-    if (overId.startsWith('cat-sort:')) return;
+    // Categories reorder on dragEnd only
+    if (activeId.startsWith('sidebar-cat:')) {
+      setDropTargetCategoryId(null);
+      return;
+    }
+
+    // Hovering a bookmark over a sidebar shelf highlights that shelf as a drop target
+    if (overId.startsWith('sidebar-cat:')) {
+      const targetCatId = overId.replace('sidebar-cat:', '');
+      const draggedBm = bookmarks.find((bm) => bm.id === activeId);
+      setDropTargetCategoryId(
+        draggedBm && draggedBm.categoryId !== targetCatId ? targetCatId : null
+      );
+      return;
+    }
+
+    setDropTargetCategoryId(null);
     moveBookmark(activeId, overId);
   };
 
@@ -190,23 +272,31 @@ export default function App() {
       const activeId = String(active.id);
       const overId = String(over.id);
       if (activeId !== overId) {
-        if (activeId.startsWith('cat-sort:')) {
-          const sourceCatId = activeId.replace('cat-sort:', '');
-          const targetCatId = overId.startsWith('cat-sort:')
-            ? overId.replace('cat-sort:', '')
-            : overId.startsWith('category-drop:')
-              ? overId.replace('category-drop:', '')
-              : bookmarks.find((bm) => bm.id === overId)?.categoryId;
+        if (activeId.startsWith('sidebar-cat:')) {
+          const sourceCatId = activeId.replace('sidebar-cat:', '');
+          const targetCatId = overId.startsWith('sidebar-cat:')
+            ? overId.replace('sidebar-cat:', '')
+            : undefined;
           if (targetCatId && targetCatId !== sourceCatId) {
             reorderCategories(sourceCatId, targetCatId);
           }
-        } else if (!overId.startsWith('cat-sort:')) {
+        } else if (overId.startsWith('sidebar-cat:')) {
+          const targetCatId = overId.replace('sidebar-cat:', '');
+          moveBookmark(activeId, `category-drop:${targetCatId}`);
+        } else {
           moveBookmark(activeId, overId);
         }
       }
     }
     setActiveDragBookmark(null);
     setActiveDragCategory(null);
+    setDropTargetCategoryId(null);
+  };
+
+  const handleDragCancel = () => {
+    setActiveDragBookmark(null);
+    setActiveDragCategory(null);
+    setDropTargetCategoryId(null);
   };
 
   const handleOpenAddBookmark = (categoryId?: string) => {
@@ -265,191 +355,215 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary">
-      <Header
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSearchEnter={handleSearchEnter}
-        searchInputRef={searchInputRef}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onAddCategory={handleOpenAddCategory}
-        onExport={exportBookmarks}
-        onImportFile={handleImportFile}
-        onResetEmpty={resetToEmpty}
-        onResetDefaults={resetToDefaults}
-      />
+    <div className="min-h-screen flex bg-outer text-text-primary">
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        {/* Left Sidebar (Pure black outer rail, collapsible on desktop, drawer on mobile) */}
+        <Sidebar
+          categories={categories}
+          bookmarks={bookmarks}
+          activeCategoryId={activeCategory?.id ?? null}
+          dropTargetCategoryId={dropTargetCategoryId}
+          isOpenMobile={mobileSidebarOpen}
+          isCollapsedDesktop={desktopSidebarCollapsed}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onToggleCollapseDesktop={() => setDesktopSidebarCollapsed((prev) => !prev)}
+          onSelectCategory={(categoryId) => {
+            setSelectedCategoryId(categoryId);
+            if (searchQuery) setSearchQuery('');
+          }}
+          onAddCategory={handleOpenAddCategory}
+        />
 
-      <main className="flex-1 mx-auto w-full max-w-[1160px] px-4 sm:px-6 lg:px-8 pt-6 pb-24">
-        {/* Subtle, dismissible privacy onboarding banner */}
-        {!bannerDismissed && (
-          <div className="mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-surface border border-border-hairline text-[12.5px] text-text-secondary">
-            <div className="flex items-center gap-2 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-text-primary shrink-0" />
-              <p className="truncate sm:whitespace-normal">
-                Everything is saved locally in your browser. Customize freely or{' '}
-                <button
-                  type="button"
-                  onClick={resetToEmpty}
-                  className="font-medium text-text-primary underline underline-offset-2 decoration-border-strong hover:decoration-text-primary transition-colors"
-                >
-                  Reset to Empty
-                </button>
-                .
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={dismissBanner}
-              aria-label="Dismiss privacy notice"
-              className="flex items-center justify-center w-6 h-6 rounded-full text-text-tertiary hover:text-text-primary hover:bg-surface-subtle shrink-0 transition-colors"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Import error / status notice */}
-        {statusNotice && (
-          <div
-            role="alert"
-            className="mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-[13px] text-red-700 dark:text-red-300"
-          >
-            <span>{statusNotice}</span>
-            <button
-              type="button"
-              onClick={() => setStatusNotice(null)}
-              aria-label="Dismiss notice"
-              className="p-0.5 rounded hover:bg-red-500/10"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Category Filter Pills */}
-        {categories.length > 0 && (
-          <div className="mb-8">
-            <CategoryPills
-              categories={categories}
-              bookmarks={bookmarks}
-              selectedCategoryId={selectedCategoryId}
-              onSelect={setSelectedCategoryId}
+        {/* Right Floating Rounded Workspace Shell (matching reference frame) */}
+        <div className="flex-1 min-w-0 flex flex-col min-h-screen md:p-2 md:pl-0">
+          <div className="workspace-shell flex-1 flex flex-col min-w-0 md:rounded-[20px] md:border">
+            <Header
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSearchEnter={handleSearchEnter}
+              searchInputRef={searchInputRef}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+              onOpenMobileQr={() => setMobileQrOpen(true)}
+              onExport={exportBookmarks}
+              onImportFile={handleImportFile}
+              onResetEmpty={resetToEmpty}
+              onResetDefaults={resetToDefaults}
             />
-          </div>
-        )}
 
-        {/* Categorized Grid Sections with Drag & Drop */}
-        {visibleCategories.length > 0 ? (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={visibleCategories.map((c) => `cat-sort:${c.id}`)}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className="space-y-11">
-                {visibleCategories.map((category, index) => {
-                  const items = filteredBookmarks.filter(
-                    (bm) => bm.categoryId === category.id
-                  );
-                  const disableCategorySort =
-                    isSearching || selectedCategoryId !== 'all' || visibleCategories.length < 2;
-                  return (
-                    <CategorySection
-                      key={category.id}
-                      category={category}
-                      bookmarks={items}
-                      onAddLink={handleOpenAddBookmark}
-                      onBrowseCategory={setBrowsingCategory}
-                      onEditLink={handleOpenEditBookmark}
-                      onDeleteLink={deleteBookmark}
-                      onRenameCategory={handleOpenRenameCategory}
-                      onDeleteCategory={deleteCategory}
-                      onMoveCategory={moveCategoryByOffset}
-                      canMoveUp={index > 0}
-                      canMoveDown={index < visibleCategories.length - 1}
-                      disableCategorySort={disableCategorySort}
-                      isSearching={isSearching}
-                    />
-                  );
-                })}
-              </div>
-            </SortableContext>
-
-            <DragOverlay dropAnimation={null}>
-              {activeDragBookmark ? (
-                <BookmarkTileVisual
-                  name={activeDragBookmark.name}
-                  url={activeDragBookmark.url}
-                  isDragging
-                />
-              ) : activeDragCategory ? (
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface border border-border-strong shadow-[var(--tile-shadow-dragging)]">
-                  <GripVertical className="w-4 h-4 text-text-tertiary" />
-                  <span className="text-[14px] font-semibold tracking-[-0.015em] text-text-primary">
-                    {activeDragCategory.name}
-                  </span>
-                  <span className="text-[12px] font-medium text-text-tertiary tabular-nums">
-                    {bookmarks.filter((bm) => bm.categoryId === activeDragCategory.id).length}
-                  </span>
+            <main className="flex-1 w-full px-4 sm:px-6 lg:px-7 pt-5 sm:pt-6 pb-16">
+              {/* Subtle, dismissible privacy onboarding banner */}
+              {!bannerDismissed && (
+                <div className="mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-surface border border-border-hairline text-[12.5px] text-text-secondary">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-text-primary shrink-0" />
+                    <p className="truncate sm:whitespace-normal">
+                      Everything is saved locally in your browser. Customize freely or{' '}
+                      <button
+                        type="button"
+                        onClick={resetToEmpty}
+                        className="font-medium text-text-primary underline underline-offset-2 decoration-border-strong hover:decoration-text-primary transition-colors"
+                      >
+                        Reset to Empty
+                      </button>
+                      .
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={dismissBanner}
+                    aria-label="Dismiss privacy notice"
+                    className="flex items-center justify-center w-6 h-6 rounded-full text-text-tertiary hover:text-text-primary hover:bg-surface-subtle shrink-0 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              ) : null}
-            </DragOverlay>
-          </DndContext>
-        ) : isSearching ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <p className="text-[15px] font-medium text-text-primary mb-1">
-              No bookmarks match &ldquo;{searchQuery}&rdquo;
-            </p>
-            <p className="text-[13px] text-text-secondary mb-4">
-              Try a different keyword or clear your search filter.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategoryId('all');
-              }}
-              className="h-9 px-4 rounded-[10px] bg-surface border border-border-hairline text-[13px] font-medium text-text-primary hover:border-border-strong transition-colors"
-            >
-              Clear Search
-            </button>
+              )}
+
+              {/* Import error / status notice */}
+              {statusNotice && (
+                <div
+                  role="alert"
+                  className="mb-5 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-[13px] text-red-700 dark:text-red-300"
+                >
+                  <span>{statusNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setStatusNotice(null)}
+                    aria-label="Dismiss notice"
+                    className="p-0.5 rounded hover:bg-red-500/10"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Focused Active Shelf Card or Cross-Shelf Search Results */}
+              {isSearching ? (
+                searchResultCategories.length > 0 ? (
+                  <div className="workspace-card rounded-[18px] p-5 sm:p-7">
+                    <div className="mb-7 pb-5 border-b border-border-hairline">
+                      <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-text-primary leading-tight">
+                        Search Results
+                      </h1>
+                      <p className="mt-1 text-[13px] text-text-tertiary">
+                        {filteredBookmarks.length}{' '}
+                        {filteredBookmarks.length === 1 ? 'match' : 'matches'} across all shelves
+                      </p>
+                    </div>
+                    <div className="space-y-9">
+                      {searchResultCategories.map((category) => (
+                        <CategorySection
+                          key={category.id}
+                          category={category}
+                          bookmarks={filteredBookmarks.filter(
+                            (bm) => bm.categoryId === category.id
+                          )}
+                          onAddLink={handleOpenAddBookmark}
+                          onBrowseCategory={setBrowsingCategory}
+                          onEditLink={handleOpenEditBookmark}
+                          onDeleteLink={deleteBookmark}
+                          onToggleQuickPick={toggleQuickPick}
+                          quickPickUrlKeys={quickPickUrlKeys}
+                          onRenameCategory={handleOpenRenameCategory}
+                          onDeleteCategory={deleteCategory}
+                          isSearching
+                          compactHeader
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="workspace-card rounded-[18px] flex flex-col items-center justify-center py-24 text-center px-6">
+                    <p className="text-[15px] font-medium text-text-primary mb-1">
+                      No bookmarks match &ldquo;{searchQuery}&rdquo;
+                    </p>
+                    <p className="text-[13px] text-text-secondary mb-4">
+                      Try a different keyword or clear your search filter.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="h-9 px-4 rounded-[10px] bg-surface-subtle border border-border-hairline text-[13px] font-medium text-text-primary hover:border-border-strong transition-colors"
+                    >
+                      Clear Search
+                    </button>
+                  </div>
+                )
+              ) : activeCategory ? (
+                <CategorySection
+                  category={activeCategory}
+                  bookmarks={filteredBookmarks}
+                  onAddLink={handleOpenAddBookmark}
+                  onBrowseCategory={setBrowsingCategory}
+                  onEditLink={handleOpenEditBookmark}
+                  onDeleteLink={deleteBookmark}
+                  onToggleQuickPick={toggleQuickPick}
+                  quickPickUrlKeys={quickPickUrlKeys}
+                  onRenameCategory={handleOpenRenameCategory}
+                  onDeleteCategory={deleteCategory}
+                />
+              ) : (
+                <div className="workspace-card rounded-[18px] flex flex-col items-center justify-center py-24 text-center px-6">
+                  <div className="w-12 h-12 rounded-2xl bg-surface-subtle border border-border-hairline flex items-center justify-center mb-4 text-text-secondary">
+                    <FolderPlus className="w-5 h-5" />
+                  </div>
+                  <p className="text-[15px] font-medium text-text-primary mb-1">
+                    Your startpage is empty
+                  </p>
+                  <p className="text-[13px] text-text-secondary mb-5 max-w-xs">
+                    Create your first category or restore the starter set to get going quickly.
+                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleOpenAddCategory}
+                      className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-85 transition-opacity"
+                    >
+                      New Category
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetToDefaults}
+                      className="h-9 px-4 rounded-[10px] bg-surface-subtle border border-border-hairline text-[13px] font-medium text-text-primary hover:border-border-strong transition-colors"
+                    >
+                      Restore Starter Set
+                    </button>
+                  </div>
+                </div>
+              )}
+            </main>
           </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-surface border border-border-hairline flex items-center justify-center mb-4 text-text-secondary shadow-sm">
-              <FolderPlus className="w-5 h-5" />
+        </div>
+
+        <DragOverlay dropAnimation={null}>
+          {activeDragBookmark ? (
+            <BookmarkTileVisual
+              name={activeDragBookmark.name}
+              url={activeDragBookmark.url}
+              isDragging
+            />
+          ) : activeDragCategory ? (
+            <div className="sidebar-item-active inline-flex items-center gap-2 px-3.5 py-2 rounded-[11px] border">
+              <GripVertical className="w-4 h-4 opacity-70" />
+              <span className="text-[13.5px] font-medium">
+                {activeDragCategory.name}
+              </span>
+              <span className="text-[11px] font-medium tabular-nums opacity-75">
+                {bookmarks.filter((bm) => bm.categoryId === activeDragCategory.id).length}
+              </span>
             </div>
-            <p className="text-[15px] font-medium text-text-primary mb-1">
-              Your startpage is empty
-            </p>
-            <p className="text-[13px] text-text-secondary mb-5 max-w-xs">
-              Create your first category or restore the starter set to get going quickly.
-            </p>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleOpenAddCategory}
-                className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:bg-blue-600 hover:text-white transition-colors"
-              >
-                New Category
-              </button>
-              <button
-                type="button"
-                onClick={resetToDefaults}
-                className="h-9 px-4 rounded-[10px] bg-surface border border-border-hairline text-[13px] font-medium text-text-primary hover:border-border-strong transition-colors"
-              >
-                Restore Starter Set
-              </button>
-            </div>
-          </div>
-        )}
-      </main>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       {/* Modals */}
       <BookmarkModal
@@ -474,6 +588,14 @@ export default function App() {
         existingBookmarks={bookmarks}
         onClose={() => setBrowsingCategory(null)}
         onAddSelected={addBookmarksBulk}
+      />
+
+      <OpenOnMobileModal
+        isOpen={mobileQrOpen}
+        categories={categories}
+        bookmarks={bookmarks}
+        onClose={() => setMobileQrOpen(false)}
+        onExportBackup={exportBookmarks}
       />
 
       {/* Undo Toast */}
