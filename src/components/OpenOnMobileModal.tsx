@@ -26,6 +26,15 @@ interface QrRenderData {
   path: string;
 }
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
+function getIsDesktopViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return true;
+  }
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
 export function OpenOnMobileModal({
   isOpen,
   categories,
@@ -33,6 +42,7 @@ export function OpenOnMobileModal({
   onClose,
   onExportBackup,
 }: OpenOnMobileModalProps) {
+  const [isDesktop, setIsDesktop] = useState<boolean>(getIsDesktopViewport);
   const [syncUrl, setSyncUrl] = useState<string>('');
   const [shortLabel, setShortLabel] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -40,6 +50,22 @@ export function OpenOnMobileModal({
   const [retryToken, setRetryToken] = useState(0);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const update = () => {
+      setIsDesktop(mq.matches);
+      if (!mq.matches && isOpen) {
+        onClose();
+      }
+    };
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     return () => {
@@ -50,7 +76,7 @@ export function OpenOnMobileModal({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isDesktop) return;
     let cancelled = false;
 
     const generate = async () => {
@@ -81,16 +107,16 @@ export function OpenOnMobileModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, categories, bookmarks, retryToken]);
+  }, [isOpen, isDesktop, categories, bookmarks, retryToken]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isDesktop) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, isDesktop, onClose]);
 
   // Single memo combining QR matrix encoding + SVG path serialization
   const { qrData, qrError } = useMemo<{
@@ -122,7 +148,7 @@ export function OpenOnMobileModal({
     }
   }, [syncUrl]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !isDesktop) return null;
 
   const displayError = error || qrError;
   const isReady = !isGenerating && !displayError && qrData !== null && syncUrl.length > 0;

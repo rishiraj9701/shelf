@@ -146,16 +146,16 @@ export function Header({
 
         {/* Right: Global Controls */}
         <div className="flex items-center gap-1.5 shrink-0 order-2 md:order-3">
-          {/* Open on Mobile (QR Snapshot) Button */}
+          {/* Open on Mobile (QR Snapshot) Button — Desktop/Laptop only (>= 1024px) */}
           <button
             type="button"
             onClick={onOpenMobileQr}
             aria-label="Open on Mobile via QR code"
             title="Open on Mobile"
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border border-border-hairline bg-surface text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150 shrink-0"
+            className="hidden lg:inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-[10px] border border-border-hairline bg-surface text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150 shrink-0"
           >
             <Smartphone className="w-[14px] h-[14px] shrink-0" />
-            <span className="hidden sm:inline">Mobile</span>
+            <span>Mobile</span>
           </button>
 
           {/* Backup Dropdown */}
