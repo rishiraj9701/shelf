@@ -435,7 +435,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleOpenAddCategory}
-                className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-90 transition-opacity"
+                className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:bg-blue-600 hover:text-white transition-colors"
               >
                 New Category
               </button>

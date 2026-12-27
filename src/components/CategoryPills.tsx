@@ -28,14 +28,14 @@ export function CategoryPills({
         onClick={() => onSelect('all')}
         className={`inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors border ${
           selectedCategoryId === 'all'
-            ? 'bg-accent text-accent-text border-transparent hover:bg-brand hover:text-white dark:hover:text-[#0B0908]'
-            : 'bg-surface dark:bg-[#14110F] text-text-secondary dark:text-[#D6CFC7] border-border-hairline hover:text-text-primary hover:border-border-strong'
+            ? 'bg-accent text-accent-text border-transparent hover:bg-blue-600 hover:text-white'
+            : 'bg-white dark:bg-[#101423] text-slate-600 dark:text-[#94A3B8] border-slate-200 dark:border-[#1E2644] hover:text-slate-900 hover:bg-slate-50 hover:border-blue-400/50 dark:hover:bg-[#161C33] dark:hover:text-[#F1F5F9] dark:hover:border-blue-500/40'
         }`}
       >
         <span>All</span>
         <span
           className={`text-[11.5px] tabular-nums ${
-            selectedCategoryId === 'all' ? 'opacity-70' : 'text-text-tertiary'
+            selectedCategoryId === 'all' ? 'opacity-80' : 'text-text-tertiary'
           }`}
         >
           {bookmarks.length}
@@ -52,14 +52,14 @@ export function CategoryPills({
             onClick={() => onSelect(cat.id)}
             className={`inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors border ${
               active
-                ? 'bg-accent text-accent-text border-transparent hover:bg-brand hover:text-white dark:hover:text-[#0B0908]'
-                : 'bg-surface dark:bg-[#14110F] text-text-secondary dark:text-[#D6CFC7] border-border-hairline hover:text-text-primary hover:border-border-strong'
+                ? 'bg-accent text-accent-text border-transparent hover:bg-blue-600 hover:text-white'
+                : 'bg-white dark:bg-[#101423] text-slate-600 dark:text-[#94A3B8] border-slate-200 dark:border-[#1E2644] hover:text-slate-900 hover:bg-slate-50 hover:border-blue-400/50 dark:hover:bg-[#161C33] dark:hover:text-[#F1F5F9] dark:hover:border-blue-500/40'
             }`}
           >
             <span>{cat.name}</span>
             <span
               className={`text-[11.5px] tabular-nums ${
-                active ? 'opacity-70' : 'text-text-tertiary'
+                active ? 'opacity-80' : 'text-text-tertiary'
               }`}
             >
               {count}

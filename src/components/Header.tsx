@@ -77,12 +77,12 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#FFF7EE] dark:bg-[#0B0908]/90 border-b border-[#E9DAC8] dark:border-white/[0.08]">
+    <header className="sticky top-0 z-40 w-full bg-[#F8FAFC] dark:bg-[#06080F]/90 border-b border-[#E2E8F0] dark:border-[#1E2644]">
       <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2.5 gap-x-2 sm:gap-x-6">
         {/* Left: Brand Mark */}
         <div className="flex items-center gap-2 select-none shrink-0 order-1">
           <ShelfLogo className="h-6 w-6" />
-          <span className="text-[18px] font-semibold tracking-tight leading-none text-[#141414] dark:text-[#F5F4F2]">
+          <span className="text-[18px] font-semibold tracking-tight leading-none text-[#0F172A] dark:text-[#F1F5F9]">
             Shelf
           </span>
         </div>
@@ -90,7 +90,7 @@ export function Header({
         {/* Center: Flat Command Search (full-width second row on mobile) */}
         <div className="order-3 sm:order-2 w-full sm:flex-1 sm:max-w-sm min-w-0">
           <div className="relative flex items-center">
-            <Search className="w-[14px] h-[14px] text-[#8C7E70] absolute left-3 pointer-events-none" />
+            <Search className="w-[14px] h-[14px] text-[#64748B] absolute left-3 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
@@ -111,7 +111,7 @@ export function Header({
               }}
               placeholder="Search bookmarks..."
               aria-label="Search bookmarks"
-              className="w-full h-9 pl-9 pr-8 sm:pr-11 rounded-lg bg-white dark:bg-[#14110F] border border-[#E4D5C3] dark:border-white/10 text-base sm:text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] placeholder:font-normal placeholder:text-[#8C7E70] dark:placeholder:text-[#A8A098] focus:outline-none focus:border-[#D96B16] dark:focus:border-[#E67E22] transition-colors duration-150"
+              className="w-full h-9 pl-9 pr-8 sm:pr-11 rounded-lg bg-white dark:bg-[#0A0D1A] border border-[#CBD5E1] dark:border-[#1E2644] text-base sm:text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] placeholder:font-normal placeholder:text-[#64748B] dark:placeholder:text-[#64748B] focus:outline-none focus:border-[#2563EB] dark:focus:border-[#3B82F6] transition-colors duration-150"
             />
             {searchQuery ? (
               <button
@@ -121,14 +121,14 @@ export function Header({
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="absolute right-2 flex items-center justify-center w-5 h-5 rounded text-[#8C7E70] hover:text-[#141414] dark:hover:text-[#F5F4F2] transition-colors duration-150"
+                className="absolute right-2 flex items-center justify-center w-5 h-5 rounded text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] transition-colors duration-150"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : (
               <span
                 aria-hidden="true"
-                className="hidden sm:inline font-mono text-[11px] text-[#8C7E70] absolute right-3 pointer-events-none select-none"
+                className="hidden sm:inline font-mono text-[11px] text-[#64748B] absolute right-3 pointer-events-none select-none"
               >
                 ⌘K
               </span>
@@ -145,7 +145,7 @@ export function Header({
             rel="noopener noreferrer"
             aria-label="Star Shelf on GitHub"
             title="Star on GitHub"
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#E4D5C3] dark:border-white/10 bg-white dark:bg-[#14110F] text-[13px] font-medium text-[#141414] dark:text-[#D6CFC7] hover:border-[#C9B6A0] dark:hover:text-[#F5F4F2] dark:hover:border-[rgba(230,126,34,0.35)] transition-colors duration-150 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-[#CBD5E1] dark:border-[#1E2644] bg-white dark:bg-[#0A0D1A] text-[13px] font-medium text-[#0F172A] dark:text-[#CBD5E1] hover:border-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:border-[#3B82F6]/60 transition-colors duration-150 shrink-0"
           >
             <Github className="w-[14px] h-[14px] shrink-0" />
             <span className="hidden min-[380px]:inline">Star</span>
@@ -161,44 +161,44 @@ export function Header({
               title="Backup & Restore"
               className={`flex items-center justify-center w-9 h-9 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
                 menuOpen
-                  ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#141414] dark:text-[#F5F4F2]'
-                  : 'text-[#5C534A] hover:text-[#141414] hover:bg-black/[0.05] dark:text-[#D6CFC7] dark:hover:text-[#F5F4F2] dark:hover:bg-white/[0.06]'
+                  ? 'bg-slate-900/[0.06] dark:bg-[#161C33] text-[#0F172A] dark:text-[#F1F5F9]'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-slate-900/[0.05] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#101423]'
               }`}
             >
               <DatabaseBackup className="w-4 h-4" />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg bg-white dark:bg-[#191512] border border-[#E4D5C3] dark:border-white/10 py-1.5 shadow-[var(--modal-shadow)] z-50">
+              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg bg-white dark:bg-[#0A0D1A] border border-[#CBD5E1] dark:border-[#1E2644] py-1.5 shadow-[var(--modal-shadow)] z-50">
                 <button
                   type="button"
                   onClick={() => {
                     onExport();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] hover:bg-[#F7EAE0] dark:hover:bg-white/[0.06] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
                 >
-                  <Download className="w-4 h-4 text-[#5C534A] dark:text-[#A8A098]" />
+                  <Download className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
                   Download Backup
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] hover:bg-[#F7EAE0] dark:hover:bg-white/[0.06] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
                 >
-                  <Upload className="w-4 h-4 text-[#5C534A] dark:text-[#A8A098]" />
+                  <Upload className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
                   Restore Backup
                 </button>
-                <div className="my-1.5 h-px bg-[#E9DAC8] dark:bg-white/10" />
+                <div className="my-1.5 h-px bg-[#E2E8F0] dark:bg-[#1E2644]" />
                 <button
                   type="button"
                   onClick={() => {
                     onResetDefaults();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#141414] dark:text-[#F5F4F2] hover:bg-[#F7EAE0] dark:hover:bg-white/[0.06] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
                 >
-                  <RotateCcw className="w-4 h-4 text-[#5C534A] dark:text-[#A8A098]" />
+                  <RotateCcw className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
                   Reset to Defaults
                 </button>
                 <button
@@ -207,7 +207,7 @@ export function Header({
                     onResetEmpty();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-[#F7EAE0] dark:hover:bg-white/[0.06] transition-colors duration-150"
+                  className="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-red-600 dark:text-red-400 hover:bg-[#E8EEF6] dark:hover:bg-[#161C33] transition-colors duration-150"
                 >
                   <Trash2 className="w-4 h-4" />
                   Clear All
@@ -230,7 +230,7 @@ export function Header({
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
             title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            className="flex items-center justify-center w-9 h-9 rounded-lg text-[#5C534A] hover:text-[#141414] hover:bg-black/[0.05] dark:text-[#D6CFC7] dark:hover:text-[#F5F4F2] dark:hover:bg-white/[0.06] transition-colors duration-150"
+            className="flex items-center justify-center w-9 h-9 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-slate-900/[0.05] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] dark:hover:bg-[#101423] transition-colors duration-150"
           >
             {theme === 'light' ? (
               <Moon className="w-4 h-4" />
@@ -241,7 +241,7 @@ export function Header({
 
           {/* Subtle Divider */}
           <span
-            className="h-4 w-px bg-[#E4D5C3] dark:bg-white/10 mx-1"
+            className="h-4 w-px bg-[#CBD5E1] dark:bg-[#1E2644] mx-1"
             aria-hidden="true"
           />
 
@@ -251,7 +251,7 @@ export function Header({
             onClick={onAddCategory}
             aria-label="Add Category"
             title="Add Category"
-            className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto px-0 sm:px-3 rounded-lg bg-[#141414] dark:bg-[#F5F4F2] text-white dark:text-[#0B0908] text-[13px] font-medium hover:bg-[#D96B16] dark:hover:bg-[#E67E22] hover:text-white dark:hover:text-[#0B0908] transition-colors duration-150 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto px-0 sm:px-3 rounded-lg bg-[#0F172A] dark:bg-[#F1F5F9] text-white dark:text-[#06080F] text-[13px] font-medium hover:bg-blue-600 dark:hover:bg-blue-600 hover:text-white dark:hover:text-white transition-colors duration-150 shrink-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline whitespace-nowrap">Add Category</span>

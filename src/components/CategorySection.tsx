@@ -115,7 +115,7 @@ export function CategorySection({
           <button
             type="button"
             onClick={() => onBrowseCategory(category)}
-            className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 -ml-2 sm:ml-0 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#D6CFC7] hover:text-brand hover:bg-brand-tint transition-colors sm:order-2"
+            className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 -ml-2 sm:ml-0 rounded-lg text-[12px] font-medium text-text-secondary dark:text-[#94A3B8] hover:text-brand hover:bg-brand-tint transition-colors sm:order-2"
             title={`Browse curated apps for ${category.name}`}
           >
             <LayoutGrid className="w-3.5 h-3.5 shrink-0" />

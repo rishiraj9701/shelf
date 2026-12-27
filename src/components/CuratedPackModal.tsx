@@ -337,7 +337,7 @@ export function CuratedPackModal({
               type="button"
               disabled={selectedCount === 0}
               onClick={handleSubmit}
-              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all"
+              className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:bg-blue-600 hover:text-white active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all"
             >
               Add Selected ({selectedCount})
             </button>

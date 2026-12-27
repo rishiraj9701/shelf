@@ -14,7 +14,7 @@ Zero signup, zero backend, zero tracking. Everything lives in your browser's `lo
 - **Drag-and-Drop Reordering:** Reorder tiles within a category or drag them across categories with `@dnd-kit`. Positions persist automatically.
 - **Categories & Bulk Launch:** Filter by category pills, rename or delete categories, and open every link in a category with `Open All ↗`.
 - **Undo Toast:** Accidentally deleted a link or category? Restore it within 5 seconds via the bottom undo toast.
-- **Light & Dark Themes:** Warm neutral light mode and true charcoal dark mode with zero gradients.
+- **Light & Dark Themes:** Cool crisp light mode and deep obsidian-black & electric blue dark mode.
 - **Local-First Persistence:** Stored in `localStorage` with one-click JSON export (`bookmarks-backup.json`) and import to transfer across devices.
 - **Ready Out of the Box:** First-time visitors start with a tasteful starter set of 4 categories (Productivity, Development, Design & Inspiration, Daily & Media) and a dismissible privacy notice with a `Reset to Empty` option.
 
