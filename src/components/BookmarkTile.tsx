@@ -19,11 +19,11 @@ export function BookmarkTileVisual({
   return (
     <div className="flex flex-col items-center gap-2.5 w-full max-w-[112px] select-none">
       <div
-        className={`squircle-tile flex items-center justify-center ${
+        className={`squircle-tile ${
           isDragging ? 'squircle-dragging' : ''
         }`}
       >
-        <FaviconIcon name={name} url={url} size={46} />
+        <FaviconIcon name={name} url={url} eager />
       </div>
       <span className="w-full text-center text-[13px] sm:text-[13.5px] font-medium leading-tight text-text-primary truncate px-0.5">
         {name || 'Untitled'}
@@ -186,8 +186,8 @@ export function BookmarkTile({
           draggable={false}
           className="flex flex-col items-center gap-2.5 w-full rounded-[24px] focus-visible:outline-2 focus-visible:outline-focus focus-visible:outline-offset-4"
         >
-          <div className="squircle-tile flex items-center justify-center">
-            <FaviconIcon name={bookmark.name} url={bookmark.url} size={46} />
+          <div className="squircle-tile">
+            <FaviconIcon name={bookmark.name} url={bookmark.url} eager />
           </div>
           <span className="w-full text-center text-[13px] sm:text-[13.5px] font-medium leading-tight text-text-primary truncate px-0.5">
             {bookmark.name}

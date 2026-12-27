@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Bookmark, Category } from '../types/bookmark';
-import { encodeQrCode, type QrMatrix } from '../utils/qrCode';
+import { encodeQrCode, type EccLevel } from '../utils/qrCode';
 import { buildSyncUrl } from '../utils/sync';
 
 interface OpenOnMobileModalProps {
@@ -18,6 +18,12 @@ interface OpenOnMobileModalProps {
   bookmarks: Bookmark[];
   onClose: () => void;
   onExportBackup: () => void;
+}
+
+interface QrRenderData {
+  size: number;
+  ecc: EccLevel;
+  path: string;
 }
 
 export function OpenOnMobileModal({
@@ -29,11 +35,19 @@ export function OpenOnMobileModal({
 }: OpenOnMobileModalProps) {
   const [syncUrl, setSyncUrl] = useState<string>('');
   const [shortLabel, setShortLabel] = useState<string>('');
-  const [usedFallbackOrigin, setUsedFallbackOrigin] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,13 +63,12 @@ export function OpenOnMobileModal({
         if (cancelled) return;
         setSyncUrl(result.url);
         setShortLabel(result.shortLabel);
-        setUsedFallbackOrigin(result.usedFallbackOrigin);
       } catch (err) {
         if (cancelled) return;
-        console.error('Failed to generate mobile sync URL:', err);
+        console.error('Failed to generate mobile snapshot URL:', err);
         setSyncUrl('');
         setShortLabel('');
-        setError('Could not generate the mobile sync link. Please try again.');
+        setError('Could not generate the mobile snapshot link. Please try again.');
       } finally {
         if (!cancelled) {
           setIsGenerating(false);
@@ -63,7 +76,7 @@ export function OpenOnMobileModal({
       }
     };
 
-    generate();
+    void generate();
 
     return () => {
       cancelled = true;
@@ -79,55 +92,60 @@ export function OpenOnMobileModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, onClose]);
 
-  const { qrMatrix, qrError } = useMemo<{
-    qrMatrix: QrMatrix | null;
+  // Single memo combining QR matrix encoding + SVG path serialization
+  const { qrData, qrError } = useMemo<{
+    qrData: QrRenderData | null;
     qrError: string | null;
   }>(() => {
-    if (!syncUrl) return { qrMatrix: null, qrError: null };
+    if (!syncUrl) return { qrData: null, qrError: null };
     try {
       const matrix = encodeQrCode(syncUrl);
-      return { qrMatrix: matrix, qrError: null };
+      if (!matrix) return { qrData: null, qrError: null };
+      const { size, ecc, modules } = matrix;
+      const quiet = 4;
+      let path = '';
+      for (let y = 0; y < size; y++) {
+        const rowOffset = y * size;
+        for (let x = 0; x < size; x++) {
+          if (modules[rowOffset + x]) {
+            path += `M${x + quiet},${y + quiet}h1v1h-1z`;
+          }
+        }
+      }
+      return { qrData: { size, ecc, path }, qrError: null };
     } catch (err) {
       console.error('Failed to encode QR code:', err);
       return {
-        qrMatrix: null,
+        qrData: null,
         qrError: 'Could not render the QR code matrix. Please retry or copy the link.',
       };
     }
   }, [syncUrl]);
 
-  // Build compact single SVG path for fast, razor-sharp QR rendering
-  const qrPath = useMemo(() => {
-    if (!qrMatrix) return '';
-    const { size, modules } = qrMatrix;
-    const quiet = 4;
-    let d = '';
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        if (modules[y * size + x]) {
-          d += `M${x + quiet},${y + quiet}h1v1h-1z`;
-        }
-      }
-    }
-    return d;
-  }, [qrMatrix]);
-
   if (!isOpen) return null;
 
   const displayError = error || qrError;
-  const isReady = !isGenerating && !displayError && qrMatrix !== null && syncUrl.length > 0;
-  const isTooLarge = !isGenerating && !displayError && syncUrl.length > 0 && qrMatrix === null;
+  const isReady = !isGenerating && !displayError && qrData !== null && syncUrl.length > 0;
+  const isTooLarge = !isGenerating && !displayError && syncUrl.length > 0 && qrData === null;
+  const viewBoxSize = qrData ? qrData.size + 8 : 0;
+  const showCenterBadge = qrData !== null && (qrData.ecc === 'Q' || qrData.ecc === 'M');
 
-  const handleRetry = () => {
-    setRetryToken((n) => n + 1);
+  const markCopied = () => {
+    setCopied(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   const handleCopy = async () => {
     if (!syncUrl) return;
     try {
       await navigator.clipboard.writeText(syncUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      markCopied();
     } catch {
       const textarea = document.createElement('textarea');
       textarea.value = syncUrl;
@@ -137,17 +155,13 @@ export function OpenOnMobileModal({
       textarea.select();
       try {
         document.execCommand('copy');
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
+        markCopied();
       } catch {
         // Ignore clipboard errors
       }
       textarea.remove();
     }
   };
-
-  const viewBoxSize = qrMatrix ? qrMatrix.size + 8 : 0;
-  const showCenterBadge = qrMatrix !== null && (qrMatrix.ecc === 'Q' || qrMatrix.ecc === 'M');
 
   return (
     <div
@@ -207,7 +221,7 @@ export function OpenOnMobileModal({
               </p>
               <button
                 type="button"
-                onClick={handleRetry}
+                onClick={() => setRetryToken((n) => n + 1)}
                 className="mt-3.5 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-accent text-accent-text text-[12.5px] font-medium hover:opacity-85 transition-opacity"
               >
                 <RotateCw className="w-3.5 h-3.5" />
@@ -226,7 +240,7 @@ export function OpenOnMobileModal({
                 className="block w-[204px] h-[204px]"
               >
                 <rect width={viewBoxSize} height={viewBoxSize} fill="#FFFFFF" />
-                <path d={qrPath} fill="#09090B" />
+                <path d={qrData.path} fill="#09090B" />
               </svg>
 
               {showCenterBadge && (
@@ -252,7 +266,7 @@ export function OpenOnMobileModal({
                 Library is too large for one QR code
               </p>
               <p className="mt-1 text-[12px] text-text-secondary">
-                Copy the transfer link below or download a JSON backup instead.
+                Copy the snapshot link below or download a JSON backup to import on mobile.
               </p>
               <button
                 type="button"
@@ -302,25 +316,10 @@ export function OpenOnMobileModal({
           </button>
         </div>
 
-        {/* Status Badge & Subtext (only show Ready badge when QR actually rendered) */}
-        <div className="mt-4 flex flex-col items-center gap-1.5 text-center">
-          {isReady && (
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span className="text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
-                Ready to scan &bull; Instant snapshot transfer
-              </span>
-            </div>
-          )}
-          <p className="text-[11.5px] text-text-tertiary">
-            Works on iOS Camera, Android Lens, or any QR scanner.
-          </p>
-          {usedFallbackOrigin && isReady && (
-            <p className="mt-0.5 text-[11px] leading-snug text-text-tertiary/85">
-              Targeting <code className="font-mono">shelf-bookmark.vercel.app</code> so your phone can scan from localhost.
-            </p>
-          )}
-        </div>
+        {/* Re-scan Hint */}
+        <p className="mt-4 text-center text-[11px] leading-snug text-text-tertiary/85">
+          Point-in-time snapshot &mdash; after editing on desktop, re-scan or copy the updated link to update mobile.
+        </p>
       </div>
     </div>
   );

@@ -270,8 +270,12 @@ export function CuratedPackModal({
                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                         </span>
 
-                        <div className="w-12 h-12 rounded-[14px] bg-surface border border-border-hairline shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center justify-center">
-                          <FaviconIcon name={app.name} url={app.url} size={28} />
+                        <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                          <FaviconIcon
+                            name={app.name}
+                            url={app.url}
+                            fallbackTextClass="text-[16px]"
+                          />
                         </div>
 
                         <span className="w-full text-[12px] font-medium text-text-primary leading-tight truncate px-0.5">
@@ -322,8 +326,12 @@ export function CuratedPackModal({
                             Added
                           </span>
 
-                          <div className="w-12 h-12 rounded-[14px] bg-surface border border-border-hairline flex items-center justify-center">
-                            <FaviconIcon name={app.name} url={app.url} size={28} />
+                          <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                            <FaviconIcon
+                              name={app.name}
+                              url={app.url}
+                              fallbackTextClass="text-[16px]"
+                            />
                           </div>
 
                           <span className="w-full text-[12px] font-medium text-text-secondary leading-tight truncate px-0.5">

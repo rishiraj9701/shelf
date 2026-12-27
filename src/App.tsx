@@ -12,7 +12,6 @@ import {
 } from '@dnd-kit/core';
 import { FolderPlus, GripVertical, ShieldCheck, X } from 'lucide-react';
 import { useBookmarks } from './hooks/useBookmarks';
-import { useTheme } from './hooks/useTheme';
 import { getDuplicateKey } from './data/curatedCatalog';
 import type { Bookmark, Category } from './types/bookmark';
 import { Header } from './components/Header';
@@ -27,7 +26,6 @@ import { UndoToast } from './components/UndoToast';
 import { decodeSyncToken } from './utils/sync';
 
 export default function App() {
-  const { theme, toggleTheme } = useTheme();
   const {
     categories,
     bookmarks,
@@ -84,31 +82,33 @@ export default function App() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Import bookmarks automatically when opened via `?sync=...` QR link
+  // Import bookmarks automatically when opened via `?sync=` or `#sync=` snapshot link
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const syncToken = params.get('sync');
+    const queryParams = new URLSearchParams(window.location.search);
+    const hashStr = window.location.hash.replace(/^#/, '');
+    const hashParams = new URLSearchParams(hashStr);
+    const syncToken = queryParams.get('sync') ?? hashParams.get('sync');
     if (!syncToken) return;
 
     let cancelled = false;
-    setStatusNotice('Importing Shelf bookmarks from link...');
+    setStatusNotice('Importing Shelf snapshot...');
     decodeSyncToken(syncToken)
       .then((imported) => {
         if (cancelled) return;
-        // Clean URL regardless so refreshes don't re-import
+        // Strip query/hash cleanly so refreshes don't re-import
         window.history.replaceState({}, document.title, window.location.pathname);
         if (imported) {
           applySyncedStore(imported);
           setStatusNotice(null);
         } else {
-          setStatusNotice('Could not read the sync link. It may be invalid or corrupted.');
+          setStatusNotice('Could not read the snapshot link. It may be invalid or corrupted.');
         }
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error('Failed to import sync link:', err);
+        console.error('Failed to import snapshot link:', err);
         window.history.replaceState({}, document.title, window.location.pathname);
-        setStatusNotice('Could not read the sync link. It may be invalid or corrupted.');
+        setStatusNotice('Could not read the snapshot link. It may be invalid or corrupted.');
       });
 
     return () => {
@@ -389,8 +389,6 @@ export default function App() {
               onSearchChange={setSearchQuery}
               onSearchEnter={handleSearchEnter}
               searchInputRef={searchInputRef}
-              theme={theme}
-              onToggleTheme={toggleTheme}
               onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
               onOpenMobileQr={() => setMobileQrOpen(true)}
               onExport={exportBookmarks}

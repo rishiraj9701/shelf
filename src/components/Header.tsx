@@ -2,29 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import {
   DatabaseBackup,
   Download,
-  Github,
   Menu,
-  Moon,
   RotateCcw,
   Search,
   Smartphone,
-  Sun,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import type { ThemeMode } from '../types/bookmark';
 import { ShelfLogo } from './ShelfLogo';
-
-const GITHUB_URL = 'https://github.com/rishiraj9701/shelf';
 
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onSearchEnter: () => void;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   onOpenMobileSidebar: () => void;
   onOpenMobileQr: () => void;
   onExport: () => void;
@@ -38,8 +30,6 @@ export function Header({
   onSearchChange,
   onSearchEnter,
   searchInputRef,
-  theme,
-  onToggleTheme,
   onOpenMobileSidebar,
   onOpenMobileQr,
   onExport,
@@ -156,7 +146,7 @@ export function Header({
 
         {/* Right: Global Controls */}
         <div className="flex items-center gap-1.5 shrink-0 order-2 md:order-3">
-          {/* Open on Mobile (QR Sync) Button */}
+          {/* Open on Mobile (QR Snapshot) Button */}
           <button
             type="button"
             onClick={onOpenMobileQr}
@@ -167,19 +157,6 @@ export function Header({
             <Smartphone className="w-[14px] h-[14px] shrink-0" />
             <span className="hidden sm:inline">Mobile</span>
           </button>
-
-          {/* GitHub Star Button */}
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Star Shelf on GitHub"
-            title="Star on GitHub"
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border border-border-hairline bg-surface text-[13px] font-medium text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150 shrink-0"
-          >
-            <Github className="w-[14px] h-[14px] shrink-0" />
-            <span className="hidden min-[380px]:inline">Star</span>
-          </a>
 
           {/* Backup Dropdown */}
           <div className="relative" ref={menuRef}>
@@ -253,21 +230,6 @@ export function Header({
               className="hidden"
             />
           </div>
-
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            className="flex items-center justify-center w-9 h-9 rounded-[10px] border border-border-hairline bg-surface text-text-secondary hover:text-text-primary hover:bg-surface-hover hover:border-border-strong transition-colors duration-150"
-          >
-            {theme === 'light' ? (
-              <Moon className="w-[15px] h-[15px]" />
-            ) : (
-              <Sun className="w-[15px] h-[15px]" />
-            )}
-          </button>
         </div>
       </div>
     </header>

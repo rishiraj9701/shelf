@@ -16,8 +16,6 @@ export interface BookmarkStore {
   bookmarks: Bookmark[];
 }
 
-export type ThemeMode = 'light' | 'dark';
-
 export interface UndoToastState {
   id: string;
   message: string;

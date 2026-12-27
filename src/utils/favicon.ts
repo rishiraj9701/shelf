@@ -58,12 +58,26 @@ export function extractDomain(rawUrl: string): string | null {
 }
 
 /**
- * Builds the high-resolution favicon URL via Google's S2 favicon service.
+ * Returns an ordered list of high-resolution favicon URL candidates for a website.
+ * Falls back cleanly if the primary source errors or returns a tiny low-res stub.
+ */
+export function getFaviconCandidates(rawUrl: string): string[] {
+  const domain = extractDomain(rawUrl);
+  if (!domain || !domain.includes('.')) return [];
+  const encoded = encodeURIComponent(domain);
+  return [
+    `https://www.google.com/s2/favicons?domain=${encoded}&sz=256`,
+    `https://icon.horse/icon/${encoded}`,
+    `https://icons.duckduckgo.com/ip3/${encoded}.ico`,
+  ];
+}
+
+/**
+ * Builds the primary high-resolution favicon URL via Google's S2 favicon service.
  */
 export function getFaviconUrl(rawUrl: string): string | null {
-  const domain = extractDomain(rawUrl);
-  if (!domain || !domain.includes('.')) return null;
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+  const candidates = getFaviconCandidates(rawUrl);
+  return candidates[0] ?? null;
 }
 
 /**

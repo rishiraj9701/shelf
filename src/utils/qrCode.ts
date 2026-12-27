@@ -115,7 +115,12 @@ function gfMul(a: number, b: number): number {
   return GF_EXP[GF_LOG[a] + GF_LOG[b]];
 }
 
+const RS_GEN_CACHE = new Map<number, Uint8Array>();
+
 function rsGeneratorPoly(degree: number): Uint8Array {
+  const cached = RS_GEN_CACHE.get(degree);
+  if (cached) return cached;
+
   let poly = new Uint8Array([1]);
   for (let i = 0; i < degree; i++) {
     const next = new Uint8Array(poly.length + 1);
@@ -126,6 +131,7 @@ function rsGeneratorPoly(degree: number): Uint8Array {
     }
     poly = next;
   }
+  RS_GEN_CACHE.set(degree, poly);
   return poly;
 }
 
