@@ -428,6 +428,41 @@ function computePenalty(modules: boolean[], size: number): number {
     }
   }
 
+  // Rule 3: finder-like 1:1:3:1:1 patterns bordered by 4 light modules (bounds-safe)
+  const checkRule3Line = (start: number, step: number) => {
+    for (let i = 0; i <= size - 7; i++) {
+      const idx = start + i * step;
+      if (
+        !modules[idx] ||
+        modules[idx + step] ||
+        !modules[idx + 2 * step] ||
+        !modules[idx + 3 * step] ||
+        !modules[idx + 4 * step] ||
+        modules[idx + 5 * step] ||
+        !modules[idx + 6 * step]
+      ) {
+        continue;
+      }
+      const hasBefore =
+        i >= 4 &&
+        !modules[idx - step] &&
+        !modules[idx - 2 * step] &&
+        !modules[idx - 3 * step] &&
+        !modules[idx - 4 * step];
+      const hasAfter =
+        i + 10 < size &&
+        !modules[idx + 7 * step] &&
+        !modules[idx + 8 * step] &&
+        !modules[idx + 9 * step] &&
+        !modules[idx + 10 * step];
+      if (hasBefore || hasAfter) {
+        penalty += 40;
+      }
+    }
+  };
+  for (let y = 0; y < size; y++) checkRule3Line(y * size, 1);
+  for (let x = 0; x < size; x++) checkRule3Line(x, size);
+
   // Rule 4: dark module balance
   let darkCount = 0;
   for (let i = 0; i < modules.length; i++) if (modules[i]) darkCount++;
@@ -440,7 +475,10 @@ function computePenalty(modules: boolean[], size: number): number {
 
 /**
  * Encodes a UTF-8 string into a QR Code matrix.
- * Automatically picks the highest ECC level (Q → M → L) that fits cleanly.
+ * Chooses ECC optimized for real-world mobile camera scanning:
+ * - Short URLs (<= 200 bytes): prefer Q (allows small center badge on V1–V10), then M, then L.
+ * - Medium inline payloads (201–450 bytes): prefer M, then L (no center badge).
+ * - Larger inline payloads (> 450 bytes): prefer L first to minimize module density.
  * Returns null if the string exceeds QR Version 40 capacity.
  */
 export function encodeQrCode(text: string): QrMatrix | null {
@@ -449,9 +487,12 @@ export function encodeQrCode(text: string): QrMatrix | null {
   let chosenVersion: number | null = null;
   let chosenEcc: EccLevel = 'M';
 
-  // Prefer Q (allows crisp center logo badge) for compact URLs, else M, else L
   const candidates: EccLevel[] =
-    bytes.length <= 450 ? ['Q', 'M', 'L'] : ['M', 'L'];
+    bytes.length <= 200
+      ? ['Q', 'M', 'L']
+      : bytes.length <= 450
+        ? ['M', 'L']
+        : ['L'];
 
   for (const ecc of candidates) {
     const v = pickVersion(bytes.length, ecc);

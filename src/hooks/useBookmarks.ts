@@ -178,6 +178,13 @@ function loadBannerDismissed(): boolean {
 }
 
 export function useBookmarks() {
+  const [hadPersistedStore] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== null;
+    } catch {
+      return false;
+    }
+  });
   const [store, setStore] = useState<BookmarkStore>(loadInitialStore);
   const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState<boolean>(loadBannerDismissed);
@@ -542,7 +549,77 @@ export function useBookmarks() {
     [showUndoToast]
   );
 
+  const mergeSyncedStore = useCallback(
+    (incoming: BookmarkStore) => {
+      const prev = storeRef.current;
+      const migrated = migrateStore(incoming);
+
+      const nextCategories = [...prev.categories];
+      const catIdByKey = new Map<string, string>();
+      const catNameToId = new Map<string, string>();
+      for (const c of nextCategories) {
+        catIdByKey.set(c.id, c.id);
+        catNameToId.set(c.name.trim().toLowerCase(), c.id);
+      }
+
+      const incomingCatMap = new Map<string, string>();
+      for (const cat of migrated.categories) {
+        const byId = catIdByKey.get(cat.id);
+        const byName = catNameToId.get(cat.name.trim().toLowerCase());
+        if (byId) {
+          incomingCatMap.set(cat.id, byId);
+        } else if (byName) {
+          incomingCatMap.set(cat.id, byName);
+        } else {
+          const id = catIdByKey.has(cat.id) ? generateId('cat') : cat.id;
+          nextCategories.push({ id, name: cat.name });
+          catIdByKey.set(id, id);
+          catNameToId.set(cat.name.trim().toLowerCase(), id);
+          incomingCatMap.set(cat.id, id);
+        }
+      }
+
+      const existingPairs = new Set(
+        prev.bookmarks.map((b) => `${b.categoryId}::${getDuplicateKey(b.url)}`)
+      );
+      const nextBookmarks = [...prev.bookmarks];
+      let addedCount = 0;
+
+      for (const bm of migrated.bookmarks) {
+        const targetCatId = incomingCatMap.get(bm.categoryId);
+        if (!targetCatId) continue;
+        const pairKey = `${targetCatId}::${getDuplicateKey(bm.url)}`;
+        if (existingPairs.has(pairKey)) continue;
+        existingPairs.add(pairKey);
+        nextBookmarks.push({
+          id: generateId('bm'),
+          name: bm.name,
+          url: bm.url,
+          categoryId: targetCatId,
+        });
+        addedCount++;
+      }
+
+      if (addedCount === 0 && nextCategories.length === prev.categories.length) {
+        showUndoToast('Already up to date — no new bookmarks to add', prev);
+        return;
+      }
+
+      showUndoToast(
+        `Merged ${addedCount} new ${addedCount === 1 ? 'bookmark' : 'bookmarks'}`,
+        prev
+      );
+      setStore({
+        version: STORE_VERSION,
+        categories: nextCategories,
+        bookmarks: nextBookmarks,
+      });
+    },
+    [showUndoToast]
+  );
+
   return {
+    hadPersistedStore,
     categories: store.categories,
     bookmarks: store.bookmarks,
     undoToast,
@@ -565,5 +642,6 @@ export function useBookmarks() {
     resetToEmpty,
     resetToDefaults,
     applySyncedStore,
+    mergeSyncedStore,
   };
 }

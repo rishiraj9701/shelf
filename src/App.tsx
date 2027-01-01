@@ -13,7 +13,7 @@ import {
 import { FolderPlus, GripVertical, ShieldCheck, X } from 'lucide-react';
 import { useBookmarks } from './hooks/useBookmarks';
 import { getDuplicateKey } from './data/curatedCatalog';
-import type { Bookmark, Category } from './types/bookmark';
+import type { Bookmark, BookmarkStore, Category } from './types/bookmark';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { CategorySection } from './components/CategorySection';
@@ -23,10 +23,11 @@ import { CategoryModal } from './components/CategoryModal';
 import { CuratedPackModal } from './components/CuratedPackModal';
 import { OpenOnMobileModal } from './components/OpenOnMobileModal';
 import { UndoToast } from './components/UndoToast';
-import { decodeSyncToken } from './utils/sync';
+import { decodeSyncToken, isShortSnapshotId, resolveShortSnapshot } from './utils/sync';
 
 export default function App() {
   const {
+    hadPersistedStore,
     categories,
     bookmarks,
     undoToast,
@@ -49,6 +50,7 @@ export default function App() {
     resetToEmpty,
     resetToDefaults,
     applySyncedStore,
+    mergeSyncedStore,
   } = useBookmarks();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,41 +82,61 @@ export default function App() {
   // Open on Mobile QR modal state
   const [mobileQrOpen, setMobileQrOpen] = useState(false);
 
+  // Pending snapshot import prompt (prevents wiping existing mobile data unexpectedly)
+  const [pendingImport, setPendingImport] = useState<BookmarkStore | null>(null);
+
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Import bookmarks automatically when opened via `?sync=` or `#sync=` snapshot link
+  // Import bookmarks when opened via `?s=<id>`, `#s=<token>`, `?sync=`, `#sync=`, `?sy=`, or `#sy=`
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
     const hashStr = window.location.hash.replace(/^#/, '');
     const hashParams = new URLSearchParams(hashStr);
-    const syncToken = queryParams.get('sync') ?? hashParams.get('sync');
-    if (!syncToken) return;
+
+    const shortOrInlineS = hashParams.get('s') ?? queryParams.get('s');
+    const legacyToken =
+      queryParams.get('sync') ??
+      hashParams.get('sync') ??
+      queryParams.get('sy') ??
+      hashParams.get('sy');
+
+    if (!shortOrInlineS && !legacyToken) return;
 
     let cancelled = false;
     setStatusNotice('Importing Shelf snapshot...');
-    decodeSyncToken(syncToken)
+
+    const loadPromise =
+      shortOrInlineS && isShortSnapshotId(shortOrInlineS)
+        ? resolveShortSnapshot(shortOrInlineS)
+        : decodeSyncToken(shortOrInlineS ?? legacyToken ?? '');
+
+    loadPromise
       .then((imported) => {
         if (cancelled) return;
         // Strip query/hash cleanly so refreshes don't re-import
         window.history.replaceState({}, document.title, window.location.pathname);
         if (imported) {
-          applySyncedStore(imported);
           setStatusNotice(null);
+          if (hadPersistedStore) {
+            setPendingImport(imported);
+          } else {
+            applySyncedStore(imported);
+          }
         } else {
-          setStatusNotice('Could not read the snapshot link. It may be invalid or corrupted.');
+          setStatusNotice('Could not read the snapshot link. It may be invalid or expired.');
         }
       })
       .catch((err) => {
         if (cancelled) return;
         console.error('Failed to import snapshot link:', err);
         window.history.replaceState({}, document.title, window.location.pathname);
-        setStatusNotice('Could not read the snapshot link. It may be invalid or corrupted.');
+        setStatusNotice('Could not read the snapshot link. It may be invalid or expired.');
       });
 
     return () => {
       cancelled = true;
     };
-  }, [applySyncedStore]);
+  }, [applySyncedStore, hadPersistedStore]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -123,6 +145,16 @@ export default function App() {
       },
     })
   );
+
+  // Close snapshot import confirmation on Escape
+  useEffect(() => {
+    if (!pendingImport) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingImport(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [pendingImport]);
 
   // Global keyboard shortcuts: `/` or `Cmd/Ctrl + K` focuses search
   useEffect(() => {
@@ -142,7 +174,7 @@ export default function App() {
         return;
       }
 
-      if (e.key === '/' && !isInputFocused && !bookmarkModalOpen && !categoryModalOpen && !browsingCategory && !mobileQrOpen) {
+      if (e.key === '/' && !isInputFocused && !bookmarkModalOpen && !categoryModalOpen && !browsingCategory && !mobileQrOpen && !pendingImport) {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -150,7 +182,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [bookmarkModalOpen, categoryModalOpen, browsingCategory, mobileQrOpen]);
+  }, [bookmarkModalOpen, categoryModalOpen, browsingCategory, mobileQrOpen, pendingImport]);
 
   // Clear status notice automatically
   useEffect(() => {
@@ -595,6 +627,68 @@ export default function App() {
         onClose={() => setMobileQrOpen(false)}
         onExportBackup={exportBookmarks}
       />
+
+      {/* Safe Snapshot Import Confirmation (protects existing mobile bookmarks) */}
+      {pendingImport && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setPendingImport(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-snapshot-title"
+        >
+          <div className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface border border-border-strong p-6 shadow-[var(--modal-shadow)]">
+            <h2
+              id="import-snapshot-title"
+              className="text-[16px] font-semibold tracking-[-0.015em] text-text-primary"
+            >
+              Import Shelf Snapshot?
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-text-secondary">
+              Found{' '}
+              <span className="font-medium text-text-primary tabular-nums">
+                {pendingImport.bookmarks.length}
+              </span>{' '}
+              {pendingImport.bookmarks.length === 1 ? 'bookmark' : 'bookmarks'} across{' '}
+              <span className="font-medium text-text-primary tabular-nums">
+                {pendingImport.categories.length}
+              </span>{' '}
+              {pendingImport.categories.length === 1 ? 'shelf' : 'shelves'}. Merge safely with your existing bookmarks or replace everything?
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  mergeSyncedStore(pendingImport);
+                  setPendingImport(null);
+                }}
+                className="h-9 px-4 rounded-[10px] bg-accent text-accent-text text-[13px] font-medium hover:opacity-85 transition-opacity"
+              >
+                Merge with Existing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  applySyncedStore(pendingImport);
+                  setPendingImport(null);
+                }}
+                className="h-9 px-4 rounded-[10px] bg-surface-subtle border border-border-hairline text-[13px] font-medium text-text-primary hover:border-border-strong transition-colors"
+              >
+                Replace All (with Undo)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingImport(null)}
+                className="h-9 px-4 rounded-[10px] text-[13px] font-medium text-text-secondary hover:text-text-primary hover:bg-surface-subtle transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Undo Toast */}
       <UndoToast

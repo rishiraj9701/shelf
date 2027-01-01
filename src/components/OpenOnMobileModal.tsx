@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import type { Bookmark, Category } from '../types/bookmark';
 import { encodeQrCode, type EccLevel } from '../utils/qrCode';
-import { buildSyncUrl } from '../utils/sync';
+import {
+  MAX_LOGO_QR_VERSION,
+  buildSyncUrl,
+} from '../utils/sync';
 
 interface OpenOnMobileModalProps {
   isOpen: boolean;
@@ -21,12 +24,15 @@ interface OpenOnMobileModalProps {
 }
 
 interface QrRenderData {
+  version: number;
   size: number;
   ecc: EccLevel;
   path: string;
 }
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+const QR_DISPLAY_PX = 240;
+const QR_QUIET_MODULES = 6;
 
 function getIsDesktopViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -44,7 +50,8 @@ export function OpenOnMobileModal({
 }: OpenOnMobileModalProps) {
   const [isDesktop, setIsDesktop] = useState<boolean>(getIsDesktopViewport);
   const [syncUrl, setSyncUrl] = useState<string>('');
-  const [shortLabel, setShortLabel] = useState<string>('');
+  const [displayUrl, setDisplayUrl] = useState<string>('');
+  const [isQrScannable, setIsQrScannable] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryToken, setRetryToken] = useState(0);
@@ -88,12 +95,14 @@ export function OpenOnMobileModal({
         const result = await buildSyncUrl(categories, bookmarks);
         if (cancelled) return;
         setSyncUrl(result.url);
-        setShortLabel(result.shortLabel);
+        setDisplayUrl(result.displayUrl);
+        setIsQrScannable(result.isQrScannable);
       } catch (err) {
         if (cancelled) return;
         console.error('Failed to generate mobile snapshot URL:', err);
         setSyncUrl('');
-        setShortLabel('');
+        setDisplayUrl('');
+        setIsQrScannable(false);
         setError('Could not generate the mobile snapshot link. Please try again.');
       } finally {
         if (!cancelled) {
@@ -118,27 +127,26 @@ export function OpenOnMobileModal({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen, isDesktop, onClose]);
 
-  // Single memo combining QR matrix encoding + SVG path serialization
+  // Only encode QR when URL is within the reliably scannable length threshold
   const { qrData, qrError } = useMemo<{
     qrData: QrRenderData | null;
     qrError: string | null;
   }>(() => {
-    if (!syncUrl) return { qrData: null, qrError: null };
+    if (!syncUrl || !isQrScannable) return { qrData: null, qrError: null };
     try {
       const matrix = encodeQrCode(syncUrl);
       if (!matrix) return { qrData: null, qrError: null };
-      const { size, ecc, modules } = matrix;
-      const quiet = 4;
+      const { version, size, ecc, modules } = matrix;
       let path = '';
       for (let y = 0; y < size; y++) {
         const rowOffset = y * size;
         for (let x = 0; x < size; x++) {
           if (modules[rowOffset + x]) {
-            path += `M${x + quiet},${y + quiet}h1v1h-1z`;
+            path += `M${x + QR_QUIET_MODULES},${y + QR_QUIET_MODULES}h1v1h-1z`;
           }
         }
       }
-      return { qrData: { size, ecc, path }, qrError: null };
+      return { qrData: { version, size, ecc, path }, qrError: null };
     } catch (err) {
       console.error('Failed to encode QR code:', err);
       return {
@@ -146,15 +154,19 @@ export function OpenOnMobileModal({
         qrError: 'Could not render the QR code matrix. Please retry or copy the link.',
       };
     }
-  }, [syncUrl]);
+  }, [syncUrl, isQrScannable]);
 
   if (!isOpen || !isDesktop) return null;
 
   const displayError = error || qrError;
-  const isReady = !isGenerating && !displayError && qrData !== null && syncUrl.length > 0;
-  const isTooLarge = !isGenerating && !displayError && syncUrl.length > 0 && qrData === null;
-  const viewBoxSize = qrData ? qrData.size + 8 : 0;
-  const showCenterBadge = qrData !== null && (qrData.ecc === 'Q' || qrData.ecc === 'M');
+  const isReady =
+    !isGenerating && !displayError && isQrScannable && qrData !== null && syncUrl.length > 0;
+  const isTooLarge =
+    !isGenerating && !displayError && syncUrl.length > 0 && (!isQrScannable || qrData === null);
+  const viewBoxSize = qrData ? qrData.size + QR_QUIET_MODULES * 2 : 0;
+  // Never obstruct dense QR codes — only overlay logo badge on sparse V1–V10 codes with ECC Q
+  const showCenterBadge =
+    qrData !== null && qrData.version <= MAX_LOGO_QR_VERSION && qrData.ecc === 'Q';
 
   const markCopied = () => {
     setCopied(true);
@@ -235,7 +247,7 @@ export function OpenOnMobileModal({
         {/* Centerpiece QR Code */}
         <div className="mt-5 flex items-center justify-center">
           {isGenerating ? (
-            <div className="w-[228px] h-[228px] rounded-2xl bg-surface-subtle border border-border-hairline flex flex-col items-center justify-center gap-2.5 text-[12.5px] text-text-tertiary">
+            <div className="w-[272px] h-[272px] rounded-2xl bg-surface-subtle border border-border-hairline flex flex-col items-center justify-center gap-2.5 text-[12.5px] text-text-tertiary">
               <RotateCw className="w-4 h-4 animate-spin text-text-secondary" />
               <span>Generating QR code...</span>
             </div>
@@ -255,18 +267,18 @@ export function OpenOnMobileModal({
               </button>
             </div>
           ) : isReady ? (
-            <div className="relative p-3 rounded-2xl bg-white border border-black/[0.08] shadow-md">
+            <div className="relative p-2.5 rounded-2xl bg-white border border-black/[0.08] shadow-md">
               <svg
                 viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
-                width={204}
-                height={204}
+                width={QR_DISPLAY_PX}
+                height={QR_DISPLAY_PX}
                 role="img"
                 aria-label="QR code to open Shelf on mobile"
                 shapeRendering="crispEdges"
-                className="block w-[204px] h-[204px]"
+                className="block w-[240px] h-[240px]"
               >
                 <rect width={viewBoxSize} height={viewBoxSize} fill="#FFFFFF" />
-                <path d={qrData.path} fill="#09090B" />
+                <path d={qrData.path} fill="#000000" />
               </svg>
 
               {showCenterBadge && (
@@ -274,13 +286,13 @@ export function OpenOnMobileModal({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center"
                 >
-                  <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-[#09090B] border-2 border-white shadow-sm">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-black border-2 border-white shadow-sm">
                     <img
                       src="/logo.png"
                       alt=""
-                      width={22}
-                      height={22}
-                      className="w-[22px] h-[22px] object-contain"
+                      width={20}
+                      height={20}
+                      className="w-5 h-5 object-contain"
                     />
                   </div>
                 </div>
@@ -288,16 +300,22 @@ export function OpenOnMobileModal({
             </div>
           ) : isTooLarge ? (
             <div className="w-full p-5 rounded-2xl bg-surface-subtle border border-border-hairline text-center">
-              <p className="text-[13px] font-medium text-text-primary">
-                Library is too large for one QR code
+              <p className="text-[13.5px] font-medium text-text-primary">
+                Snapshot is too large for a scannable QR code
               </p>
-              <p className="mt-1 text-[12px] text-text-secondary">
-                Copy the snapshot link below or download a JSON backup to import on mobile.
+              <p className="mt-1.5 text-[12px] leading-relaxed text-text-secondary">
+                With{' '}
+                <span className="font-medium text-text-primary tabular-nums">
+                  {bookmarks.length}
+                </span>{' '}
+                bookmarks, a direct QR would be too dense for phone cameras. Use{' '}
+                <span className="font-medium text-text-primary">Copy Link</span>{' '}
+                below to open it on mobile, or download a JSON backup.
               </p>
               <button
                 type="button"
                 onClick={onExportBackup}
-                className="mt-3.5 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-accent text-accent-text text-[12.5px] font-medium hover:opacity-85 transition-opacity"
+                className="mt-4 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-accent text-accent-text text-[12.5px] font-medium hover:opacity-85 transition-opacity"
               >
                 <Download className="w-3.5 h-3.5" />
                 Download Backup
@@ -316,9 +334,9 @@ export function OpenOnMobileModal({
                 ? 'Preparing link...'
                 : displayError
                   ? 'Link unavailable'
-                  : shortLabel
+                  : displayUrl
             }
-            aria-label="Sync link"
+            aria-label="Snapshot link"
             onFocus={(e) => e.currentTarget.select()}
             className="flex-1 min-w-0 bg-transparent text-[12.5px] font-mono text-text-secondary focus:outline-none truncate"
           />
